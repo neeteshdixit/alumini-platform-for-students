@@ -11,6 +11,9 @@ public class SignupRequest {
     private String company;
     private String designation;
     private String batch;
+    private String batchStart;
+    private String batchEnd;
+    private String verificationDocumentUrl;
 
     public SignupRequest() {}
 
@@ -34,4 +37,13 @@ public class SignupRequest {
     public void setDesignation(String designation) { this.designation = designation; }
     public String getBatch() { return batch; }
     public void setBatch(String batch) { this.batch = batch; }
+
+    public String getBatchStart() { return batchStart; }
+    public void setBatchStart(String batchStart) { this.batchStart = batchStart; }
+
+    public String getBatchEnd() { return batchEnd; }
+    public void setBatchEnd(String batchEnd) { this.batchEnd = batchEnd; }
+
+    public String getVerificationDocumentUrl() { return verificationDocumentUrl; }
+    public void setVerificationDocumentUrl(String verificationDocumentUrl) { this.verificationDocumentUrl = verificationDocumentUrl; }
 }

@@ -4,6 +4,7 @@ import com.alumniconnect.model.User;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
+import java.util.List;
 import java.util.Optional;
 
 @Repository
@@ -12,4 +13,14 @@ public interface UserRepository extends JpaRepository<User, Long> {
     Optional<User> findByEmail(String email);
 
     boolean existsByEmail(String email);
+
+    // College suggestions: user ke same college ke peers (par khud ko chhod kar)
+    List<User> findByCollegeIgnoreCaseAndIdNot(String college, Long id);
+
+    List<User> findAllByIdNot(Long id);
+
+    // Admin checks: Sirf ek admin allow karne ke liye
+    boolean existsByRole(String role);
+
+    long countByRole(String role);
 }

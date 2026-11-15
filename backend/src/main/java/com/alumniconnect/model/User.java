@@ -41,7 +41,25 @@ public class User {
     private String designation;
 
     @Column(name = "batch", length = 20)
-    private String batch;
+    private String batch; // e.g. "2020 - 2024"
+
+    @Column(name = "batch_start", length = 10)
+    private String batchStart; // e.g. "2020"
+
+    @Column(name = "batch_end", length = 10)
+    private String batchEnd; // e.g. "2024"
+
+    @Column(name = "alumni_verified")
+    private Boolean alumniVerified = false;
+
+    @Column(name = "verification_document_url", length = 500)
+    private String verificationDocumentUrl;
+
+    @Column(name = "bio", columnDefinition = "TEXT")
+    private String bio;
+
+    @Column(name = "profile_picture", length = 500)
+    private String profilePicture;
 
     @Column(name = "created_at")
     private LocalDateTime createdAt = LocalDateTime.now();
@@ -81,6 +99,24 @@ public class User {
 
     public String getBatch() { return batch; }
     public void setBatch(String batch) { this.batch = batch; }
+
+    public String getBatchStart() { return batchStart; }
+    public void setBatchStart(String batchStart) { this.batchStart = batchStart; }
+
+    public String getBatchEnd() { return batchEnd; }
+    public void setBatchEnd(String batchEnd) { this.batchEnd = batchEnd; }
+
+    public Boolean getAlumniVerified() { return alumniVerified; }
+    public void setAlumniVerified(Boolean alumniVerified) { this.alumniVerified = alumniVerified; }
+
+    public String getVerificationDocumentUrl() { return verificationDocumentUrl; }
+    public void setVerificationDocumentUrl(String verificationDocumentUrl) { this.verificationDocumentUrl = verificationDocumentUrl; }
+
+    public String getBio() { return bio; }
+    public void setBio(String bio) { this.bio = bio; }
+
+    public String getProfilePicture() { return profilePicture; }
+    public void setProfilePicture(String profilePicture) { this.profilePicture = profilePicture; }
 
     public LocalDateTime getCreatedAt() { return createdAt; }
     public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }

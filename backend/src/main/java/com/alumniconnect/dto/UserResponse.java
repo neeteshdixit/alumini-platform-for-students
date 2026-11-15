@@ -13,6 +13,12 @@ public class UserResponse {
     private String company;
     private String designation;
     private String batch;
+    private String batchStart;
+    private String batchEnd;
+    private Boolean alumniVerified;
+    private String verificationDocumentUrl;
+    private String bio;
+    private String profilePicture;
 
     public UserResponse() {}
 
@@ -28,6 +34,12 @@ public class UserResponse {
         resp.setCompany(user.getCompany());
         resp.setDesignation(user.getDesignation());
         resp.setBatch(user.getBatch());
+        resp.setBatchStart(user.getBatchStart());
+        resp.setBatchEnd(user.getBatchEnd());
+        resp.setAlumniVerified(user.getAlumniVerified());
+        resp.setVerificationDocumentUrl(user.getVerificationDocumentUrl());
+        resp.setBio(user.getBio());
+        resp.setProfilePicture(user.getProfilePicture());
         return resp;
     }
 
@@ -51,4 +63,22 @@ public class UserResponse {
     public void setDesignation(String designation) { this.designation = designation; }
     public String getBatch() { return batch; }
     public void setBatch(String batch) { this.batch = batch; }
+
+    public String getBatchStart() { return batchStart; }
+    public void setBatchStart(String batchStart) { this.batchStart = batchStart; }
+
+    public String getBatchEnd() { return batchEnd; }
+    public void setBatchEnd(String batchEnd) { this.batchEnd = batchEnd; }
+
+    public Boolean getAlumniVerified() { return alumniVerified; }
+    public void setAlumniVerified(Boolean alumniVerified) { this.alumniVerified = alumniVerified; }
+
+    public String getVerificationDocumentUrl() { return verificationDocumentUrl; }
+    public void setVerificationDocumentUrl(String verificationDocumentUrl) { this.verificationDocumentUrl = verificationDocumentUrl; }
+
+    public String getBio() { return bio; }
+    public void setBio(String bio) { this.bio = bio; }
+
+    public String getProfilePicture() { return profilePicture; }
+    public void setProfilePicture(String profilePicture) { this.profilePicture = profilePicture; }
 }

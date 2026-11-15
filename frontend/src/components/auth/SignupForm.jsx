@@ -1,5 +1,6 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import FileUploadInput from "../common/FileUploadInput";
 
 export default function SignupForm() {
   const navigate = useNavigate();
@@ -10,21 +11,53 @@ export default function SignupForm() {
     email: "",
     password: "",
     college: "IIT Kharagpur",
-    role: "student", // "student" ya "alumni"
+    role: "student", // "student", "alumni", "admin"
     // Student specific fields:
     rollNumber: "",
     branch: "Computer Science",
     // Alumni specific fields:
     company: "",
     designation: "",
-    batch: "2021",
+    batch: "2020 - 2024",
+    batchStart: "2020",
+    batchEnd: "2024",
+    verificationDocumentUrl: "",
   });
 
+  const [colleges, setColleges] = useState([]);
+  const [showCollegeRequestModal, setShowCollegeRequestModal] = useState(false);
+  const [newCollegeName, setNewCollegeName] = useState("");
+  const [newCollegeState, setNewCollegeState] = useState("");
+  const [collegeRequestStatus, setCollegeRequestStatus] = useState("");
+
+  const [adminExists, setAdminExists] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
   const [successMessage, setSuccessMessage] = useState("");
 
-  // Universal Input Change Handler
+  useEffect(() => {
+    // 1. Check if Super Admin is already claimed
+    fetch("http://localhost:8080/api/admin/status")
+      .then((res) => res.json())
+      .then((data) => {
+        if (data.success) {
+          setAdminExists(data.data);
+        }
+      })
+      .catch(() => {});
+
+    // 2. Load approved colleges directory
+    fetch("http://localhost:8080/api/colleges")
+      .then((res) => res.json())
+      .then((data) => {
+        if (data.success && data.data && data.data.length > 0) {
+          setColleges(data.data);
+          setFormData((prev) => ({ ...prev, college: data.data[0].name }));
+        }
+      })
+      .catch(() => {});
+  }, []);
+
   const handleChange = (e) => {
     setFormData({
       ...formData,
@@ -32,18 +65,56 @@ export default function SignupForm() {
     });
   };
 
-  // Form Submit Handler with Real Spring Boot API call
+  const handleRequestCollegeSubmit = async (e) => {
+    e.preventDefault();
+    if (!newCollegeName.trim()) return;
+
+    try {
+      const res = await fetch("http://localhost:8080/api/colleges/request", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          collegeName: newCollegeName.trim(),
+          state: newCollegeState.trim() || "India",
+          requesterName: formData.fullName || "Prospective User",
+          requesterEmail: formData.email || "",
+        }),
+      });
+
+      const data = await res.json();
+      if (res.ok && data.success) {
+        setCollegeRequestStatus("✓ Request sent! Admin will review and add your college.");
+        setTimeout(() => {
+          setShowCollegeRequestModal(false);
+          setCollegeRequestStatus("");
+          setNewCollegeName("");
+          setNewCollegeState("");
+        }, 2000);
+      } else {
+        setCollegeRequestStatus("⚠️ " + (data.message || "Failed to submit request."));
+      }
+    } catch (err) {
+      setCollegeRequestStatus("⚠️ Backend connection failed.");
+    }
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     setIsLoading(true);
     setErrorMessage("");
     setSuccessMessage("");
 
+    // Automatically format batch range: e.g. "2020 - 2024"
+    const payload = {
+      ...formData,
+      batch: `${formData.batchStart || "2020"} - ${formData.batchEnd || "2024"}`,
+    };
+
     try {
       const response = await fetch("http://localhost:8080/api/auth/signup", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(formData),
+        body: JSON.stringify(payload),
       });
 
       const result = await response.json();
@@ -69,7 +140,6 @@ export default function SignupForm() {
         
         {/* Header */}
         <div>
-          {/* Mobile Logo */}
           <div className="lg:hidden mb-4">
             <Link to="/" className="inline-flex items-center gap-2">
               <span className="text-2xl">🎓</span>
@@ -78,18 +148,17 @@ export default function SignupForm() {
               </span>
             </Link>
           </div>
-
           <h1 className="text-3xl font-extrabold text-slate-900 tracking-tight">
             Create an Account
           </h1>
-          <p className="mt-1.5 text-sm text-slate-600">
-            Join your verified institutional college network today.
+          <p className="mt-1 text-sm text-slate-600">
+            Join your institutional alumni network today.
           </p>
         </div>
 
-        {/* Feedback Alert Banners */}
+        {/* Feedback Banners */}
         {errorMessage && (
-          <div className="p-3.5 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs font-medium">
+          <div className="p-3.5 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs font-semibold">
             ⚠️ {errorMessage}
           </div>
         )}
@@ -100,7 +169,7 @@ export default function SignupForm() {
         )}
 
         {/* Role Toggle Switch */}
-        <div className="bg-slate-100 p-1.5 rounded-xl grid grid-cols-2 gap-1 text-sm font-semibold">
+        <div className="bg-slate-100 p-1.5 rounded-xl grid grid-cols-3 gap-1 text-xs font-semibold">
           <button
             type="button"
             onClick={() => setFormData({ ...formData, role: "student" })}
@@ -110,8 +179,9 @@ export default function SignupForm() {
                 : "text-slate-600 hover:text-slate-900"
             }`}
           >
-            🎓 I am a Student
+            🎓 Student
           </button>
+
           <button
             type="button"
             onClick={() => setFormData({ ...formData, role: "alumni" })}
@@ -121,9 +191,33 @@ export default function SignupForm() {
                 : "text-slate-600 hover:text-slate-900"
             }`}
           >
-            💼 I am an Alumnus
+            💼 Alumni
+          </button>
+
+          <button
+            type="button"
+            disabled={adminExists}
+            onClick={() => {
+              if (!adminExists) setFormData({ ...formData, role: "admin" });
+            }}
+            title={adminExists ? "Super Admin account is already claimed." : "Register as initial Super Admin"}
+            className={`py-2 rounded-lg transition-all text-center ${
+              adminExists
+                ? "text-slate-400 bg-slate-200/50 cursor-not-allowed line-through"
+                : formData.role === "admin"
+                ? "bg-purple-900 text-white shadow-sm cursor-pointer"
+                : "text-purple-700 hover:text-purple-900 cursor-pointer"
+            }`}
+          >
+            {adminExists ? "🛡️ Admin 🔒" : "🛡️ Super Admin"}
           </button>
         </div>
+
+        {adminExists && (
+          <p className="text-[11px] text-amber-700 bg-amber-50 px-3 py-1.5 rounded-lg border border-amber-200 text-center font-medium">
+            🔒 Super Admin account is already claimed. Only 1 Admin is allowed.
+          </p>
+        )}
 
         {/* Registration Form */}
         <form onSubmit={handleSubmit} className="space-y-4">
@@ -140,34 +234,73 @@ export default function SignupForm() {
               value={formData.fullName}
               onChange={handleChange}
               placeholder="e.g. Rohan Sharma"
-              className="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20 text-slate-900 placeholder:text-slate-400 text-sm outline-none transition-all"
+              className="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20 text-slate-900 text-sm outline-none transition-all"
             />
           </div>
 
-          {/* College Dropdown Selection */}
+          {/* College Dropdown Selection + Request College Link */}
           <div>
-            <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
-              Select Your College / University
-            </label>
+            <div className="flex items-center justify-between mb-1.5">
+              <label className="text-xs font-semibold text-slate-700 uppercase tracking-wider">
+                Select Your College / University
+              </label>
+              <button
+                type="button"
+                onClick={() => setShowCollegeRequestModal(true)}
+                className="text-xs font-semibold text-blue-600 hover:text-blue-800 cursor-pointer underline"
+              >
+                + Not Listed? Request College
+              </button>
+            </div>
+
             <select
               name="college"
               value={formData.college}
               onChange={handleChange}
               className="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20 text-slate-900 text-sm outline-none bg-white transition-all"
             >
-              <option value="IIT Kharagpur">IIT Kharagpur</option>
-              <option value="NIT Trichy">NIT Trichy</option>
-              <option value="UIT RGPV Bhopal">UIT RGPV Bhopal</option>
-              <option value="Delhi Technological University (DTU)">DTU Delhi</option>
-              <option value="BITS Pilani">BITS Pilani</option>
+              {colleges.map((col) => (
+                <option key={col.id} value={col.name}>
+                  {col.name} {col.state ? `(${col.state})` : ""}
+                </option>
+              ))}
             </select>
           </div>
 
-          {/* =========================================
-              CONDITIONAL FIELDS (STUDENT vs ALUMNI)
-              ========================================= */}
+          {/* Batch Duration (Start Year - End Year) */}
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
+                Batch Start Year
+              </label>
+              <input
+                type="text"
+                name="batchStart"
+                required
+                value={formData.batchStart}
+                onChange={handleChange}
+                placeholder="e.g. 2020"
+                className="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:border-blue-600 outline-none text-sm"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
+                Batch End Year (Graduation)
+              </label>
+              <input
+                type="text"
+                name="batchEnd"
+                required
+                value={formData.batchEnd}
+                onChange={handleChange}
+                placeholder="e.g. 2024"
+                className="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:border-blue-600 outline-none text-sm"
+              />
+            </div>
+          </div>
+
+          {/* Conditional Role Fields */}
           {formData.role === "student" ? (
-            // STUDENT FIELDS
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
@@ -180,64 +313,78 @@ export default function SignupForm() {
                   value={formData.rollNumber}
                   onChange={handleChange}
                   placeholder="0101CS211045"
-                  className="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20 text-slate-900 text-sm outline-none"
+                  className="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:border-blue-600 text-slate-900 text-sm outline-none"
                 />
               </div>
               <div>
                 <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
                   Branch
                 </label>
-                <select
+                <input
+                  type="text"
                   name="branch"
                   value={formData.branch}
                   onChange={handleChange}
-                  className="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20 text-slate-900 text-sm outline-none bg-white"
-                >
-                  <option value="Computer Science">CSE</option>
-                  <option value="Information Tech">IT</option>
-                  <option value="Electronics">ECE</option>
-                  <option value="Mechanical">Mechanical</option>
-                </select>
-              </div>
-            </div>
-          ) : (
-            // ALUMNI FIELDS
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
-                  Current Company
-                </label>
-                <input
-                  type="text"
-                  name="company"
-                  required
-                  value={formData.company}
-                  onChange={handleChange}
-                  placeholder="e.g. Microsoft"
-                  className="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20 text-slate-900 text-sm outline-none"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
-                  Passing Batch
-                </label>
-                <input
-                  type="text"
-                  name="batch"
-                  required
-                  value={formData.batch}
-                  onChange={handleChange}
-                  placeholder="e.g. 2020"
-                  className="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20 text-slate-900 text-sm outline-none"
+                  placeholder="Computer Science"
+                  className="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:border-blue-600 text-slate-900 text-sm outline-none bg-white"
                 />
               </div>
             </div>
-          )}
+          ) : formData.role === "alumni" ? (
+            <>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
+                    Current Company
+                  </label>
+                  <input
+                    type="text"
+                    name="company"
+                    required
+                    value={formData.company}
+                    onChange={handleChange}
+                    placeholder="e.g. Microsoft"
+                    className="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:border-blue-600 text-sm outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
+                    Designation
+                  </label>
+                  <input
+                    type="text"
+                    name="designation"
+                    required
+                    value={formData.designation}
+                    onChange={handleChange}
+                    placeholder="e.g. SDE-2"
+                    className="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:border-blue-600 text-sm outline-none"
+                  />
+                </div>
+              </div>
 
-          {/* Email Field */}
+              {/* Alumni Proof Upload */}
+              <div className="p-3 bg-amber-50/60 rounded-xl border border-amber-200">
+                <p className="text-xs font-bold text-amber-900 mb-1">
+                  🎓 Upload Degree / Provisional Proof
+                </p>
+                <p className="text-[11px] text-amber-700 mb-2">
+                  Admin will inspect this document to grant your "Verified Alumnus" status badge.
+                </p>
+                <FileUploadInput
+                  value={formData.verificationDocumentUrl}
+                  onChange={(url) => setFormData({ ...formData, verificationDocumentUrl: url })}
+                  placeholder="Paste URL or upload PDF/photo proof"
+                  label=""
+                />
+              </div>
+            </>
+          ) : null}
+
+          {/* Email */}
           <div>
             <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
-              {formData.role === "student" ? "College Email / Personal Email" : "Work Email (For Verification)"}
+              Email Address
             </label>
             <input
               type="email"
@@ -245,24 +392,25 @@ export default function SignupForm() {
               required
               value={formData.email}
               onChange={handleChange}
-              placeholder={formData.role === "student" ? "rohan@college.edu" : "ayush@microsoft.com"}
-              className="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20 text-slate-900 placeholder:text-slate-400 text-sm outline-none transition-all"
+              placeholder="e.g. rohan@alumni.org"
+              className="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:border-blue-600 text-sm outline-none transition-all"
             />
           </div>
 
-          {/* Password Field */}
+          {/* Password */}
           <div>
             <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
-              Create Password
+              Password (Min 6 Characters)
             </label>
             <input
               type="password"
               name="password"
               required
+              minLength={6}
               value={formData.password}
               onChange={handleChange}
-              placeholder="Minimum 6 characters"
-              className="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20 text-slate-900 text-sm outline-none transition-all"
+              placeholder="••••••••"
+              className="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:border-blue-600 text-sm outline-none transition-all"
             />
           </div>
 
@@ -270,25 +418,93 @@ export default function SignupForm() {
           <button
             type="submit"
             disabled={isLoading}
-            className="w-full py-3.5 bg-blue-900 hover:bg-blue-800 active:scale-98 text-white font-semibold rounded-xl text-sm shadow-md hover:shadow-lg transition-all duration-200 cursor-pointer flex items-center justify-center gap-2 mt-2"
+            className="w-full py-3.5 bg-blue-900 hover:bg-blue-800 active:scale-98 text-white font-semibold rounded-xl text-sm shadow-md transition-all cursor-pointer flex items-center justify-center gap-2"
           >
-            {isLoading ? (
-              <span>Connecting to backend & saving to database...</span>
-            ) : (
-              <span>Claim Your Campus Profile →</span>
-            )}
+            {isLoading ? <span>Registering...</span> : <span>Complete Registration →</span>}
           </button>
+
         </form>
 
-        {/* Link back to Login */}
-        <div className="pt-3 border-t border-slate-200 text-center text-sm text-slate-600">
+        <div className="pt-4 border-t border-slate-200 text-center text-sm text-slate-600">
           Already have an account?{" "}
-          <Link to="/login" className="font-semibold text-blue-600 hover:text-blue-700">
-            Sign In here
+          <Link to="/login" className="font-semibold text-blue-600 hover:text-blue-700 transition-colors">
+            Sign In Here
           </Link>
         </div>
 
       </div>
+
+      {/* College Addition Request Modal */}
+      {showCollegeRequestModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4">
+          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl space-y-4">
+            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+              <h3 className="font-extrabold text-base text-slate-900">
+                🏛️ Request New College / University
+              </h3>
+              <button
+                type="button"
+                onClick={() => setShowCollegeRequestModal(false)}
+                className="text-slate-400 hover:text-slate-600 cursor-pointer"
+              >
+                ✕
+              </button>
+            </div>
+
+            <p className="text-xs text-slate-600">
+              If your institution is not listed, enter its details below. The <strong>Super Admin</strong> will review and add it to the active directory!
+            </p>
+
+            {collegeRequestStatus && (
+              <div className="p-2.5 rounded-xl bg-blue-50 text-blue-800 text-xs font-semibold">
+                {collegeRequestStatus}
+              </div>
+            )}
+
+            <form onSubmit={handleRequestCollegeSubmit} className="space-y-3">
+              <div>
+                <label className="block text-xs font-bold text-slate-700 uppercase mb-1">College Name *</label>
+                <input
+                  type="text"
+                  required
+                  placeholder="e.g. Harcourt Butler Technical University (HBTU)"
+                  value={newCollegeName}
+                  onChange={(e) => setNewCollegeName(e.target.value)}
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs focus:border-blue-600 outline-none"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-slate-700 uppercase mb-1">State / Region</label>
+                <input
+                  type="text"
+                  placeholder="e.g. Uttar Pradesh"
+                  value={newCollegeState}
+                  onChange={(e) => setNewCollegeState(e.target.value)}
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs focus:border-blue-600 outline-none"
+                />
+              </div>
+
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setShowCollegeRequestModal(false)}
+                  className="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="px-5 py-2 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-xl shadow-xs"
+                >
+                  Submit Request →
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
     </div>
   );
 }

@@ -51,13 +51,10 @@ export default function LoginForm() {
         setSuccessMessage(`🎉 Login Successful! Redirecting to ${result.data.role} Dashboard...`);
 
         setTimeout(() => {
-          // ROLE-BASED REDIRECT:
-          if (result.data.role === "STUDENT") {
-            navigate("/student/profile");
-          } else if (result.data.role === "ALUMNI") {
-            navigate("/alumni/profile");
+          if (result.data.role === "ADMIN") {
+            navigate("/admin");
           } else {
-            navigate("/");
+            navigate("/feed");
           }
         }, 1000);
       } else {
