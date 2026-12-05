@@ -1,8 +1,11 @@
 import React, { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
 
 export default function CollegeSuggestionsWidget({ currentUserId, collegeName, limit = 5 }) {
+  const navigate = useNavigate();
   const [suggestions, setSuggestions] = useState([]);
   const [connectedIds, setConnectedIds] = useState(new Set());
+  const [followingIds, setFollowingIds] = useState(new Set());
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
@@ -20,10 +23,38 @@ export default function CollegeSuggestionsWidget({ currentUserId, collegeName, l
       }
     };
 
+    const fetchFollowing = async () => {
+      try {
+        const res = await fetch(`http://localhost:8080/api/follows/following-ids?userId=${currentUserId}`);
+        const data = await res.json();
+        if (res.ok && data.success) {
+          setFollowingIds(new Set(data.data || []));
+        }
+      } catch (err) {}
+    };
+
     if (currentUserId) {
       fetchSuggestions();
+      fetchFollowing();
     }
   }, [currentUserId]);
+
+  const handleToggleFollow = async (targetUserId) => {
+    try {
+      const res = await fetch(`http://localhost:8080/api/follows/toggle?followerId=${currentUserId}&followingId=${targetUserId}`, {
+        method: "POST",
+      });
+      const data = await res.json();
+      if (res.ok && data.success) {
+        setFollowingIds((prev) => {
+          const next = new Set(prev);
+          if (data.data.following) next.add(targetUserId);
+          else next.delete(targetUserId);
+          return next;
+        });
+      }
+    } catch (err) {}
+  };
 
   const handleConnect = async (targetUserId) => {
     try {
@@ -102,17 +133,37 @@ export default function CollegeSuggestionsWidget({ currentUserId, collegeName, l
                   </div>
                 </div>
 
-                <button
-                  onClick={() => handleConnect(peer.id)}
-                  disabled={isSent}
-                  className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-all shrink-0 cursor-pointer ${
-                    isSent
-                      ? "bg-slate-100 text-slate-400 cursor-default"
-                      : "bg-blue-50 text-blue-700 hover:bg-blue-600 hover:text-white border border-blue-200 shadow-2xs"
-                  }`}
-                >
-                  {isSent ? "✓ Pending" : "+ Connect"}
-                </button>
+                <div className="flex items-center gap-1 shrink-0">
+                  <button
+                    onClick={() => navigate(`/messages?peerId=${peer.id}`)}
+                    title="1-min Intro Chat"
+                    className="px-2 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 transition-all cursor-pointer"
+                  >
+                    💬
+                  </button>
+                  <button
+                    onClick={() => handleToggleFollow(peer.id)}
+                    title="Follow for post email alerts"
+                    className={`px-2 py-1.5 rounded-xl text-[11px] font-semibold transition-all cursor-pointer ${
+                      followingIds.has(peer.id)
+                        ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
+                        : "bg-slate-100 hover:bg-blue-50 text-slate-700 hover:text-blue-700"
+                    }`}
+                  >
+                    {followingIds.has(peer.id) ? "✓" : "+ Follow"}
+                  </button>
+                  <button
+                    onClick={() => handleConnect(peer.id)}
+                    disabled={isSent}
+                    className={`px-2.5 py-1.5 rounded-xl text-[11px] font-semibold transition-all cursor-pointer ${
+                      isSent
+                        ? "bg-slate-100 text-slate-400 cursor-default"
+                        : "bg-blue-50 text-blue-700 hover:bg-blue-600 hover:text-white border border-blue-200 shadow-2xs"
+                    }`}
+                  >
+                    {isSent ? "Pending" : "+ Connect"}
+                  </button>
+                </div>
               </div>
             );
           })}

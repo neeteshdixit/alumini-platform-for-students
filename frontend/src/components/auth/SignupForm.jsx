@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import FileUploadInput from "../common/FileUploadInput";
+import { getValidAuthUser } from "../../utils/authSession";
 
 export default function SignupForm() {
   const navigate = useNavigate();
@@ -24,6 +25,8 @@ export default function SignupForm() {
     verificationDocumentUrl: "",
   });
 
+  const [step, setStep] = useState("form"); // "form" | "verify-otp"
+  const [otp, setOtp] = useState("");
   const [colleges, setColleges] = useState([]);
   const [showCollegeRequestModal, setShowCollegeRequestModal] = useState(false);
   const [newCollegeName, setNewCollegeName] = useState("");
@@ -36,6 +39,13 @@ export default function SignupForm() {
   const [successMessage, setSuccessMessage] = useState("");
 
   useEffect(() => {
+    // Auto-skip if user already has a valid 2-hour session
+    const activeUser = getValidAuthUser();
+    if (activeUser) {
+      navigate(activeUser.role === "ADMIN" ? "/admin" : "/feed", { replace: true });
+      return;
+    }
+
     // 1. Check if Super Admin is already claimed
     fetch("http://localhost:8080/api/admin/status")
       .then((res) => res.json())
@@ -120,10 +130,8 @@ export default function SignupForm() {
       const result = await response.json();
 
       if (response.ok && result.success) {
-        setSuccessMessage("🎉 Account created successfully! Redirecting to login...");
-        setTimeout(() => {
-          navigate("/login");
-        }, 1500);
+        setSuccessMessage(result.message || "Verification OTP sent to your email!");
+        setStep("verify-otp");
       } else {
         setErrorMessage(result.message || "Registration failed. Please check your details.");
       }
@@ -131,6 +139,60 @@ export default function SignupForm() {
       setErrorMessage("Could not connect to Spring Boot backend. Please ensure backend is running on port 8080.");
     } finally {
       setIsLoading(false);
+    }
+  };
+
+  const handleVerifyOtp = async (e) => {
+    e.preventDefault();
+    if (!otp.trim()) return;
+
+    setIsLoading(true);
+    setErrorMessage("");
+    setSuccessMessage("");
+
+    try {
+      const response = await fetch("http://localhost:8080/api/auth/verify-signup-otp", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          email: formData.email.trim(),
+          otp: otp.trim(),
+        }),
+      });
+      const result = await response.json();
+
+      if (response.ok && result.success) {
+        setSuccessMessage("🎉 Email verified! Account activated. Redirecting to Sign In...");
+        setTimeout(() => {
+          navigate("/login");
+        }, 1500);
+      } else {
+        setErrorMessage(result.message || "Invalid OTP. Please check your email.");
+      }
+    } catch (err) {
+      setErrorMessage("Could not connect to Spring Boot backend.");
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleResendOtp = async () => {
+    setErrorMessage("");
+    setSuccessMessage("");
+    try {
+      const res = await fetch("http://localhost:8080/api/auth/resend-signup-otp", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: formData.email.trim() }),
+      });
+      const data = await res.json();
+      if (res.ok && data.success) {
+        setSuccessMessage(data.message || "New OTP sent!");
+      } else {
+        setErrorMessage(data.message || "Failed to resend OTP.");
+      }
+    } catch (err) {
+      setErrorMessage("Backend connection failed.");
     }
   };
 
@@ -168,6 +230,58 @@ export default function SignupForm() {
           </div>
         )}
 
+        {step === "verify-otp" ? (
+          <form onSubmit={handleVerifyOtp} className="space-y-5 bg-slate-50 p-6 rounded-2xl border border-slate-200">
+            <div className="text-center space-y-1">
+              <span className="text-3xl block">📧</span>
+              <h2 className="text-lg font-extrabold text-slate-900">Verify Your Email</h2>
+              <p className="text-xs text-slate-600">
+                Enter the 6-digit OTP sent to <strong className="text-blue-700">{formData.email}</strong>
+              </p>
+            </div>
+
+            <div>
+              <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+                6-Digit Verification OTP
+              </label>
+              <input
+                type="text"
+                required
+                maxLength={6}
+                value={otp}
+                onChange={(e) => setOtp(e.target.value)}
+                placeholder="e.g. 482910"
+                className="w-full px-4 py-3 rounded-xl border border-slate-300 bg-white text-center font-mono text-lg tracking-[0.4em] focus:border-blue-600 outline-none"
+              />
+            </div>
+
+            <button
+              type="submit"
+              disabled={isLoading}
+              className="w-full py-3.5 bg-blue-900 hover:bg-blue-800 text-white font-bold rounded-xl text-sm shadow-md transition-all cursor-pointer"
+            >
+              {isLoading ? "Verifying..." : "Verify Email & Activate Account ✓"}
+            </button>
+
+            <div className="flex items-center justify-between text-xs pt-1">
+              <button
+                type="button"
+                onClick={() => setStep("form")}
+                className="text-slate-500 hover:text-slate-800 font-semibold cursor-pointer"
+              >
+                ← Edit Signup Details
+              </button>
+              <button
+                type="button"
+                onClick={handleResendOtp}
+                className="text-blue-600 hover:text-blue-800 font-bold cursor-pointer"
+              >
+                Resend OTP
+              </button>
+            </div>
+          </form>
+        ) : (
+          <>
         {/* Role Toggle Switch */}
         <div className="bg-slate-100 p-1.5 rounded-xl grid grid-cols-3 gap-1 text-xs font-semibold">
           <button
@@ -424,6 +538,8 @@ export default function SignupForm() {
           </button>
 
         </form>
+          </>
+        )}
 
         <div className="pt-4 border-t border-slate-200 text-center text-sm text-slate-600">
           Already have an account?{" "}

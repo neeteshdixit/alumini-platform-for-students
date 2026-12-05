@@ -1,6 +1,7 @@
 package com.alumniconnect.dto;
 
 import com.alumniconnect.model.User;
+import java.time.ZoneId;
 
 public class UserResponse {
     private Long id;
@@ -19,6 +20,9 @@ public class UserResponse {
     private String verificationDocumentUrl;
     private String bio;
     private String profilePicture;
+    private Boolean emailVerified;
+    private String sessionToken;
+    private Long sessionExpiresAt;
 
     public UserResponse() {}
 
@@ -40,6 +44,13 @@ public class UserResponse {
         resp.setVerificationDocumentUrl(user.getVerificationDocumentUrl());
         resp.setBio(user.getBio());
         resp.setProfilePicture(user.getProfilePicture());
+        resp.setEmailVerified(user.getEmailVerified() == null || user.getEmailVerified());
+        resp.setSessionToken(user.getSessionToken());
+        if (user.getSessionExpiresAt() != null) {
+            resp.setSessionExpiresAt(
+                user.getSessionExpiresAt().atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
+            );
+        }
         return resp;
     }
 
@@ -81,4 +92,13 @@ public class UserResponse {
 
     public String getProfilePicture() { return profilePicture; }
     public void setProfilePicture(String profilePicture) { this.profilePicture = profilePicture; }
+
+    public Boolean getEmailVerified() { return emailVerified; }
+    public void setEmailVerified(Boolean emailVerified) { this.emailVerified = emailVerified; }
+
+    public String getSessionToken() { return sessionToken; }
+    public void setSessionToken(String sessionToken) { this.sessionToken = sessionToken; }
+
+    public Long getSessionExpiresAt() { return sessionExpiresAt; }
+    public void setSessionExpiresAt(Long sessionExpiresAt) { this.sessionExpiresAt = sessionExpiresAt; }
 }

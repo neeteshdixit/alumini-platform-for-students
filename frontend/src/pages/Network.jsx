@@ -1,11 +1,14 @@
 import React, { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
 import AppNavbar from "../components/common/AppNavbar";
 import PendingRequestsWidget from "../components/network/PendingRequestsWidget";
 
 export default function Network() {
+  const navigate = useNavigate();
   const user = JSON.parse(localStorage.getItem("authUser") || "{}");
   const [peers, setPeers] = useState([]);
   const [connectedIds, setConnectedIds] = useState(new Set());
+  const [followingIds, setFollowingIds] = useState(new Set());
   const [searchQuery, setSearchQuery] = useState("");
   const [roleFilter, setRoleFilter] = useState("ALL");
   const [isLoading, setIsLoading] = useState(true);
@@ -24,11 +27,43 @@ export default function Network() {
     }
   };
 
+  const fetchFollowingIds = async () => {
+    try {
+      const res = await fetch(`http://localhost:8080/api/follows/following-ids?userId=${user.id}`);
+      const data = await res.json();
+      if (res.ok && data.success) {
+        setFollowingIds(new Set(data.data || []));
+      }
+    } catch (err) {
+      console.error("Could not fetch following list:", err);
+    }
+  };
+
   useEffect(() => {
     if (user.id) {
       fetchPeers();
+      fetchFollowingIds();
     }
   }, [user.id]);
+
+  const handleToggleFollow = async (targetUserId) => {
+    try {
+      const res = await fetch(`http://localhost:8080/api/follows/toggle?followerId=${user.id}&followingId=${targetUserId}`, {
+        method: "POST",
+      });
+      const data = await res.json();
+      if (res.ok && data.success) {
+        setFollowingIds((prev) => {
+          const next = new Set(prev);
+          if (data.data.following) next.add(targetUserId);
+          else next.delete(targetUserId);
+          return next;
+        });
+      }
+    } catch (err) {
+      alert("Could not connect to backend server.");
+    }
+  };
 
   const handleConnect = async (targetUserId) => {
     try {
@@ -182,17 +217,37 @@ export default function Network() {
                     )}
                   </div>
 
-                  <div className="mt-5 pt-3 border-t border-slate-100">
+                  <div className="mt-5 pt-3 border-t border-slate-100 space-y-2">
+                    <div className="flex items-center gap-2">
+                      <button
+                        onClick={() => handleConnect(peer.id)}
+                        disabled={isSent}
+                        className={`flex-1 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+                          isSent
+                            ? "bg-slate-100 text-slate-400 cursor-default"
+                            : "bg-blue-900 hover:bg-blue-800 text-white shadow-xs"
+                        }`}
+                      >
+                        {isSent ? "✓ Sent" : "+ Connect"}
+                      </button>
+                      <button
+                        onClick={() => handleToggleFollow(peer.id)}
+                        title="Follow for post email alerts"
+                        className={`px-3 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+                          followingIds.has(peer.id)
+                            ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
+                            : "bg-blue-50 text-blue-700 hover:bg-blue-100 border border-blue-200"
+                        }`}
+                      >
+                        {followingIds.has(peer.id) ? "✓ Following" : "+ Follow"}
+                      </button>
+                    </div>
                     <button
-                      onClick={() => handleConnect(peer.id)}
-                      disabled={isSent}
-                      className={`w-full py-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
-                        isSent
-                          ? "bg-slate-100 text-slate-400 cursor-default"
-                          : "bg-blue-900 hover:bg-blue-800 text-white shadow-xs"
-                      }`}
+                      onClick={() => navigate(`/messages?peerId=${peer.id}`)}
+                      title="Chat with member (1-min intro window)"
+                      className="w-full py-2 rounded-xl bg-slate-100 hover:bg-blue-50 text-slate-700 hover:text-blue-700 font-bold text-xs transition-all cursor-pointer"
                     >
-                      {isSent ? "✓ Request Sent" : "+ Connect with Member"}
+                      💬 Chat (1m Intro)
                     </button>
                   </div>
                 </div>

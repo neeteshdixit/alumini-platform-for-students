@@ -2,6 +2,7 @@ package com.alumniconnect.repository;
 
 import com.alumniconnect.model.Connection;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
@@ -25,4 +26,8 @@ public interface ConnectionRepository extends JpaRepository<Connection, Long> {
     // All active connections for a user
     @Query("SELECT c FROM Connection c WHERE (c.sender.id = :userId OR c.receiver.id = :userId) AND c.status = 'ACCEPTED'")
     List<Connection> findActiveConnectionsForUser(@Param("userId") Long userId);
+
+    @Modifying
+    @Query("DELETE FROM Connection c WHERE c.sender.id = :userId OR c.receiver.id = :userId")
+    void deleteAllByUserId(@Param("userId") Long userId);
 }

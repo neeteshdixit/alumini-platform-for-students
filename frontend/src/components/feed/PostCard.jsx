@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import CommentSection from "./CommentSection";
 
-export default function PostCard({ post, currentUserId, onPostUpdated, onRepostCreated }) {
+export default function PostCard({ post, currentUserId, isFollowing = false, onToggleFollow, onPostUpdated, onRepostCreated }) {
   const [isLiked, setIsLiked] = useState(post.likedByCurrentUser || false);
   const [likesCount, setLikesCount] = useState(post.likesCount || 0);
   const [commentsCount, setCommentsCount] = useState(post.commentsCount || 0);
@@ -105,9 +105,24 @@ export default function PostCard({ post, currentUserId, onPostUpdated, onRepostC
           </div>
         </div>
 
-        <span className="text-[11px] text-slate-400">
-          {post.createdAt ? new Date(post.createdAt).toLocaleDateString([], { month: "short", day: "numeric" }) : "Recently"}
-        </span>
+        <div className="flex items-center gap-2">
+          {author.id && author.id !== currentUserId && onToggleFollow && (
+            <button
+              onClick={() => onToggleFollow(author.id)}
+              title={isFollowing ? "Unfollow user" : "Follow to receive email alerts on new posts"}
+              className={`px-3 py-1 rounded-full text-xs font-bold transition-all cursor-pointer ${
+                isFollowing
+                  ? "bg-slate-100 text-slate-600 hover:bg-rose-50 hover:text-rose-600"
+                  : "bg-blue-50 text-blue-700 hover:bg-blue-600 hover:text-white border border-blue-200"
+              }`}
+            >
+              {isFollowing ? "✓ Following" : "+ Follow"}
+            </button>
+          )}
+          <span className="text-[11px] text-slate-400">
+            {post.createdAt ? new Date(post.createdAt).toLocaleDateString([], { month: "short", day: "numeric" }) : "Recently"}
+          </span>
+        </div>
       </div>
 
       {/* Post Text Content */}

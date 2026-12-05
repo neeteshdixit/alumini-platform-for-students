@@ -1,13 +1,20 @@
 import React from "react";
 import { Link, useNavigate, useLocation } from "react-router-dom";
+import { clearAuthSession, getRemainingSessionLabel } from "../../utils/authSession";
 
 export default function AppNavbar() {
   const navigate = useNavigate();
   const location = useLocation();
   const user = JSON.parse(localStorage.getItem("authUser") || "{}");
+  const sessionLeft = getRemainingSessionLabel();
 
-  const handleLogout = () => {
-    localStorage.removeItem("authUser");
+  const handleLogout = async () => {
+    try {
+      if (user.id) {
+        await fetch(`http://localhost:8080/api/auth/logout?userId=${user.id}`, { method: "POST" });
+      }
+    } catch (err) {}
+    clearAuthSession();
     navigate("/login");
   };
 
@@ -61,6 +68,18 @@ export default function AppNavbar() {
           </Link>
 
           <Link
+            to="/messages"
+            className={`px-3 py-2 rounded-xl text-sm font-semibold transition-all flex items-center gap-2 ${
+              location.pathname === "/messages"
+                ? "bg-blue-50 text-blue-700 shadow-2xs"
+                : "text-slate-600 hover:text-slate-900 hover:bg-slate-100"
+            }`}
+          >
+            <span>💬</span>
+            <span className="hidden sm:inline">Messages</span>
+          </Link>
+
+          <Link
             to={profilePath}
             className={`px-3 py-2 rounded-xl text-sm font-semibold transition-all flex items-center gap-2 ${
               location.pathname.includes("/profile")
@@ -90,6 +109,14 @@ export default function AppNavbar() {
 
         {/* Right User Bar & Logout */}
         <div className="flex items-center gap-3">
+          {sessionLeft && sessionLeft !== "Expired" && (
+            <span
+              title="Remaining active session time (2-hour auto login)"
+              className="hidden xl:inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200"
+            >
+              ⏱️ {sessionLeft}
+            </span>
+          )}
           <Link to={profilePath} className="flex items-center gap-2 group">
             {user.profilePicture ? (
               <img

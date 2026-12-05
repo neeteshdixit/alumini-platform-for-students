@@ -26,6 +26,8 @@ public class AdminService {
     private final ExperienceRepository experienceRepository;
     private final CollegeRepository collegeRepository;
     private final CollegeRequestRepository collegeRequestRepository;
+    private final MessageRepository messageRepository;
+    private final FollowRepository followRepository;
 
     public AdminService(UserRepository userRepository,
                         PostRepository postRepository,
@@ -34,7 +36,9 @@ public class AdminService {
                         ConnectionRepository connectionRepository,
                         ExperienceRepository experienceRepository,
                         CollegeRepository collegeRepository,
-                        CollegeRequestRepository collegeRequestRepository) {
+                        CollegeRequestRepository collegeRequestRepository,
+                        MessageRepository messageRepository,
+                        FollowRepository followRepository) {
         this.userRepository = userRepository;
         this.postRepository = postRepository;
         this.postLikeRepository = postLikeRepository;
@@ -43,6 +47,8 @@ public class AdminService {
         this.experienceRepository = experienceRepository;
         this.collegeRepository = collegeRepository;
         this.collegeRequestRepository = collegeRequestRepository;
+        this.messageRepository = messageRepository;
+        this.followRepository = followRepository;
     }
 
     public ApiResponse<AdminStatsResponse> getStats() {
@@ -163,6 +169,9 @@ public class AdminService {
 
         experienceRepository.deleteAll(experienceRepository.findByUserIdOrderByCreatedAtDesc(userId));
         postRepository.deleteAll(postRepository.findByAuthorIdOrderByCreatedAtDesc(userId));
+        messageRepository.deleteAllByUserId(userId);
+        connectionRepository.deleteAllByUserId(userId);
+        followRepository.deleteAllByUserId(userId);
         userRepository.delete(user);
 
         return ApiResponse.success("User " + user.getFullName() + " (" + user.getEmail() + ") deleted successfully.", null);

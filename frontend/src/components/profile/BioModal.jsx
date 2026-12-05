@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import FileUploadInput from "../common/FileUploadInput";
+import { saveAuthSession } from "../../utils/authSession";
 
 export default function BioModal({ user, isOpen, onClose, onSave }) {
   if (!isOpen) return null;
@@ -40,7 +41,7 @@ export default function BioModal({ user, isOpen, onClose, onSave }) {
       const res = await response.json();
 
       if (response.ok && res.success) {
-        localStorage.setItem("authUser", JSON.stringify(res.data));
+        saveAuthSession(res.data);
         onSave(res.data);
         onClose();
       } else {

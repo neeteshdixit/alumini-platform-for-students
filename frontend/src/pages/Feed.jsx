@@ -9,6 +9,7 @@ import PendingRequestsWidget from "../components/network/PendingRequestsWidget";
 export default function Feed() {
   const [user, setUser] = useState(() => JSON.parse(localStorage.getItem("authUser") || "{}"));
   const [posts, setPosts] = useState([]);
+  const [followingIds, setFollowingIds] = useState(new Set());
   const [isLoading, setIsLoading] = useState(true);
 
   const fetchFeed = async () => {
@@ -25,11 +26,43 @@ export default function Feed() {
     }
   };
 
+  const fetchFollowingIds = async () => {
+    try {
+      const res = await fetch(`http://localhost:8080/api/follows/following-ids?userId=${user.id}`);
+      const data = await res.json();
+      if (res.ok && data.success) {
+        setFollowingIds(new Set(data.data || []));
+      }
+    } catch (err) {
+      console.error("Could not fetch following list:", err);
+    }
+  };
+
   useEffect(() => {
     if (user.id) {
       fetchFeed();
+      fetchFollowingIds();
     }
   }, [user.id]);
+
+  const handleToggleFollow = async (targetUserId) => {
+    try {
+      const res = await fetch(`http://localhost:8080/api/follows/toggle?followerId=${user.id}&followingId=${targetUserId}`, {
+        method: "POST",
+      });
+      const data = await res.json();
+      if (res.ok && data.success) {
+        setFollowingIds((prev) => {
+          const next = new Set(prev);
+          if (data.data.following) next.add(targetUserId);
+          else next.delete(targetUserId);
+          return next;
+        });
+      }
+    } catch (err) {
+      console.error("Could not toggle follow:", err);
+    }
+  };
 
   const handlePostCreated = (newPost) => {
     setPosts([newPost, ...posts]);
@@ -128,6 +161,8 @@ export default function Feed() {
                   key={post.id}
                   post={post}
                   currentUserId={user.id}
+                  isFollowing={followingIds.has(post.author?.id)}
+                  onToggleFollow={handleToggleFollow}
                   onRepostCreated={handlePostCreated}
                 />
               ))

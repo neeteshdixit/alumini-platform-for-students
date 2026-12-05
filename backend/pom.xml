@@ -47,7 +47,13 @@
             <artifactId>spring-boot-starter-security</artifactId>
         </dependency>
 
-        <!-- 5. DevTools: Code badalne par server auto-restart karne ke liye -->
+        <!-- 5. Spring Mail: Gmail SMTP se Forgot Password OTP & Follower Emails bhejne ke liye -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-mail</artifactId>
+        </dependency>
+
+        <!-- 6. DevTools: Code badalne par server auto-restart karne ke liye -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-devtools</artifactId>

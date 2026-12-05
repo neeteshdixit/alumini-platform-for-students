@@ -61,6 +61,33 @@ public class User {
     @Column(name = "profile_picture", length = 500)
     private String profilePicture;
 
+    @Column(name = "reset_otp", length = 10)
+    private String resetOtp;
+
+    @Column(name = "reset_otp_expiry")
+    private LocalDateTime resetOtpExpiry;
+
+    @Column(name = "email_verified")
+    private Boolean emailVerified = true; // New signups explicitly set to false until OTP verified
+
+    @Column(name = "email_otp", length = 10)
+    private String emailOtp;
+
+    @Column(name = "email_otp_expiry")
+    private LocalDateTime emailOtpExpiry;
+
+    @Column(name = "login_otp", length = 10)
+    private String loginOtp;
+
+    @Column(name = "login_otp_expiry")
+    private LocalDateTime loginOtpExpiry;
+
+    @Column(name = "session_token", length = 120)
+    private String sessionToken;
+
+    @Column(name = "session_expires_at")
+    private LocalDateTime sessionExpiresAt;
+
     @Column(name = "created_at")
     private LocalDateTime createdAt = LocalDateTime.now();
 
@@ -117,6 +144,33 @@ public class User {
 
     public String getProfilePicture() { return profilePicture; }
     public void setProfilePicture(String profilePicture) { this.profilePicture = profilePicture; }
+
+    public String getResetOtp() { return resetOtp; }
+    public void setResetOtp(String resetOtp) { this.resetOtp = resetOtp; }
+
+    public LocalDateTime getResetOtpExpiry() { return resetOtpExpiry; }
+    public void setResetOtpExpiry(LocalDateTime resetOtpExpiry) { this.resetOtpExpiry = resetOtpExpiry; }
+
+    public Boolean getEmailVerified() { return emailVerified; }
+    public void setEmailVerified(Boolean emailVerified) { this.emailVerified = emailVerified; }
+
+    public String getEmailOtp() { return emailOtp; }
+    public void setEmailOtp(String emailOtp) { this.emailOtp = emailOtp; }
+
+    public LocalDateTime getEmailOtpExpiry() { return emailOtpExpiry; }
+    public void setEmailOtpExpiry(LocalDateTime emailOtpExpiry) { this.emailOtpExpiry = emailOtpExpiry; }
+
+    public String getLoginOtp() { return loginOtp; }
+    public void setLoginOtp(String loginOtp) { this.loginOtp = loginOtp; }
+
+    public LocalDateTime getLoginOtpExpiry() { return loginOtpExpiry; }
+    public void setLoginOtpExpiry(LocalDateTime loginOtpExpiry) { this.loginOtpExpiry = loginOtpExpiry; }
+
+    public String getSessionToken() { return sessionToken; }
+    public void setSessionToken(String sessionToken) { this.sessionToken = sessionToken; }
+
+    public LocalDateTime getSessionExpiresAt() { return sessionExpiresAt; }
+    public void setSessionExpiresAt(LocalDateTime sessionExpiresAt) { this.sessionExpiresAt = sessionExpiresAt; }
 
     public LocalDateTime getCreatedAt() { return createdAt; }
     public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }

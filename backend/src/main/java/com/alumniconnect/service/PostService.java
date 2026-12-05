@@ -5,10 +5,12 @@ import com.alumniconnect.dto.CommentRequest;
 import com.alumniconnect.dto.CommentResponse;
 import com.alumniconnect.dto.PostRequest;
 import com.alumniconnect.dto.PostResponse;
+import com.alumniconnect.model.Follow;
 import com.alumniconnect.model.Post;
 import com.alumniconnect.model.PostComment;
 import com.alumniconnect.model.PostLike;
 import com.alumniconnect.model.User;
+import com.alumniconnect.repository.FollowRepository;
 import com.alumniconnect.repository.PostCommentRepository;
 import com.alumniconnect.repository.PostLikeRepository;
 import com.alumniconnect.repository.PostRepository;
@@ -29,15 +31,21 @@ public class PostService {
     private final PostLikeRepository postLikeRepository;
     private final PostCommentRepository postCommentRepository;
     private final UserRepository userRepository;
+    private final FollowRepository followRepository;
+    private final EmailService emailService;
 
     public PostService(PostRepository postRepository,
                        PostLikeRepository postLikeRepository,
                        PostCommentRepository postCommentRepository,
-                       UserRepository userRepository) {
+                       UserRepository userRepository,
+                       FollowRepository followRepository,
+                       EmailService emailService) {
         this.postRepository = postRepository;
         this.postLikeRepository = postLikeRepository;
         this.postCommentRepository = postCommentRepository;
         this.userRepository = userRepository;
+        this.followRepository = followRepository;
+        this.emailService = emailService;
     }
 
     public ApiResponse<PostResponse> createPost(Long userId, PostRequest request) {
@@ -67,6 +75,15 @@ public class PostService {
         }
 
         Post saved = postRepository.save(post);
+
+        // Notify all followers via email asynchronously
+        User author = authorOpt.get();
+        List<User> followers = followRepository.findByFollowingId(author.getId())
+                .stream()
+                .map(Follow::getFollower)
+                .collect(Collectors.toList());
+        emailService.notifyFollowersAboutNewPost(author, saved, followers);
+
         return ApiResponse.success("Post published successfully!", PostResponse.fromEntity(saved, false));
     }
 
