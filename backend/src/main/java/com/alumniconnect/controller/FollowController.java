@@ -39,4 +39,14 @@ public class FollowController {
     public ResponseEntity<ApiResponse<List<UserResponse>>> getFollowers(@PathVariable Long userId) {
         return ResponseEntity.ok(followService.getFollowers(userId));
     }
+
+    @GetMapping("/following/{userId}")
+    public ResponseEntity<ApiResponse<List<UserResponse>>> getFollowing(@PathVariable Long userId) {
+        return ResponseEntity.ok(followService.getFollowingUsers(userId));
+    }
+
+    @GetMapping("/counts/{userId}")
+    public ResponseEntity<ApiResponse<Map<String, Long>>> getCounts(@PathVariable Long userId) {
+        return ResponseEntity.ok(followService.getCounts(userId));
+    }
 }

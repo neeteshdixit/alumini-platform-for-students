@@ -27,6 +27,12 @@ public interface ConnectionRepository extends JpaRepository<Connection, Long> {
     @Query("SELECT c FROM Connection c WHERE (c.sender.id = :userId OR c.receiver.id = :userId) AND c.status = 'ACCEPTED'")
     List<Connection> findActiveConnectionsForUser(@Param("userId") Long userId);
 
+    @Query("SELECT COUNT(c) FROM Connection c WHERE (c.sender.id = :userId OR c.receiver.id = :userId) AND c.status = 'ACCEPTED'")
+    long countActiveConnectionsForUser(@Param("userId") Long userId);
+
+    @Query("SELECT c FROM Connection c WHERE c.sender.id = :userId OR c.receiver.id = :userId")
+    List<Connection> findAllConnectionsInvolvingUser(@Param("userId") Long userId);
+
     @Modifying
     @Query("DELETE FROM Connection c WHERE c.sender.id = :userId OR c.receiver.id = :userId")
     void deleteAllByUserId(@Param("userId") Long userId);

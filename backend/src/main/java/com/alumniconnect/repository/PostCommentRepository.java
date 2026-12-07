@@ -11,5 +11,9 @@ public interface PostCommentRepository extends JpaRepository<PostComment, Long> 
 
     List<PostComment> findByPostIdOrderByCreatedAtAsc(Long postId);
 
+    void deleteByPostId(Long postId);
+
+    void deleteByAuthorId(Long authorId);
+
     int countByPostId(Long postId);
 }

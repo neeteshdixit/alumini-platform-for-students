@@ -111,12 +111,14 @@ public class AuthService {
 
         User savedUser = userRepository.save(user);
         boolean sentViaSmtp = emailService.sendVerificationOtpEmail(savedUser.getEmail(), savedUser.getFullName(), otp, "SIGNUP");
+        if (!sentViaSmtp) {
+            return ApiResponse.error("Could not send verification OTP email to " + savedUser.getEmail() + ". Please check Gmail SMTP credentials in application.properties.");
+        }
 
-        String msg = sentViaSmtp
-                ? "Verification OTP sent to " + savedUser.getEmail() + "! Please verify your email to complete signup."
-                : "Account created! Verification OTP generated (check backend terminal console if Gmail App Password is not set yet).";
-
-        return ApiResponse.success(msg, UserResponse.fromUser(savedUser));
+        return ApiResponse.success(
+                "Verification OTP sent to " + savedUser.getEmail() + "! Please verify your email to complete signup.",
+                UserResponse.fromUser(savedUser)
+        );
     }
 
     public ApiResponse<UserResponse> verifySignupOtp(VerifyOtpRequest request) {
@@ -163,10 +165,10 @@ public class AuthService {
         userRepository.save(user);
 
         boolean sentViaSmtp = emailService.sendVerificationOtpEmail(user.getEmail(), user.getFullName(), otp, "SIGNUP");
-        String msg = sentViaSmtp
-                ? "New verification OTP sent to " + user.getEmail() + "!"
-                : "New verification OTP generated (check backend terminal console).";
-        return ApiResponse.success(msg, null);
+        if (!sentViaSmtp) {
+            return ApiResponse.error("Could not send verification OTP email to " + user.getEmail() + ". Please check Gmail SMTP credentials in application.properties.");
+        }
+        return ApiResponse.success("New verification OTP sent to " + user.getEmail() + "!", null);
     }
 
     /**
@@ -195,15 +197,18 @@ public class AuthService {
             userRepository.save(user);
 
             boolean sent = emailService.sendVerificationOtpEmail(user.getEmail(), user.getFullName(), signupOtp, "SIGNUP");
+            if (!sent) {
+                return ApiResponse.error("Your email is not verified yet, and we could not send the verification OTP email to " + user.getEmail() + ". Please check Gmail SMTP credentials in application.properties.");
+            }
             LoginResponse resp = new LoginResponse();
             resp.setEmailVerificationRequired(true);
             resp.setOtpRequired(false);
             resp.setEmail(user.getEmail());
 
-            String msg = sent
-                    ? "Your email is not verified yet. A verification OTP has been sent to " + user.getEmail() + "."
-                    : "Your email is not verified yet. Verification OTP generated (check backend console).";
-            return ApiResponse.success(msg, resp);
+            return ApiResponse.success(
+                    "Your email is not verified yet. A verification OTP has been sent to " + user.getEmail() + ".",
+                    resp
+            );
         }
 
         // Password correct & email verified -> issue 2FA Login OTP!
@@ -213,17 +218,19 @@ public class AuthService {
         userRepository.save(user);
 
         boolean sentViaSmtp = emailService.sendVerificationOtpEmail(user.getEmail(), user.getFullName(), loginOtp, "LOGIN");
+        if (!sentViaSmtp) {
+            return ApiResponse.error("Could not send Login OTP email to " + user.getEmail() + ". Please check Gmail SMTP credentials in application.properties.");
+        }
 
         LoginResponse resp = new LoginResponse();
         resp.setOtpRequired(true);
         resp.setEmailVerificationRequired(false);
         resp.setEmail(user.getEmail());
 
-        String msg = sentViaSmtp
-                ? "Password verified! Enter the 6-digit OTP sent to " + user.getEmail() + " to sign in."
-                : "Password verified! Login OTP generated (check backend terminal console if Gmail App Password is not set).";
-
-        return ApiResponse.success(msg, resp);
+        return ApiResponse.success(
+                "Password verified! Enter the 6-digit OTP sent to " + user.getEmail() + " to sign in.",
+                resp
+        );
     }
 
     /**
@@ -309,7 +316,7 @@ public class AuthService {
         if (sentViaSmtp) {
             return ApiResponse.success("A 6-digit verification code has been sent to " + user.getEmail() + "!", null);
         } else {
-            return ApiResponse.success("Verification OTP generated! (Gmail App Password not configured yet — check backend terminal console for OTP)", null);
+            return ApiResponse.error("Could not send verification OTP email to " + user.getEmail() + ". Please check Gmail SMTP credentials in application.properties.");
         }
     }
 
