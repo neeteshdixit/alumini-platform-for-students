@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import PasswordInput from "../common/PasswordInput";
 
 export default function ForgotPasswordModal({ isOpen, onClose, initialEmail = "" }) {
   if (!isOpen) return null;
@@ -167,14 +168,14 @@ export default function ForgotPasswordModal({ isOpen, onClose, initialEmail = ""
               <label className="block text-xs font-bold text-slate-700 uppercase mb-1">
                 New Password (Min 6 chars)
               </label>
-              <input
-                type="password"
+              <PasswordInput
+                name="newPassword"
                 required
                 minLength={6}
                 value={newPassword}
                 onChange={(e) => setNewPassword(e.target.value)}
                 placeholder="••••••••"
-                className="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-sm focus:border-blue-600 outline-none"
+                className="px-4 py-2.5 rounded-xl border border-slate-300 text-sm focus:border-blue-600 outline-none"
               />
             </div>
 
@@ -182,14 +183,14 @@ export default function ForgotPasswordModal({ isOpen, onClose, initialEmail = ""
               <label className="block text-xs font-bold text-slate-700 uppercase mb-1">
                 Confirm New Password
               </label>
-              <input
-                type="password"
+              <PasswordInput
+                name="confirmPassword"
                 required
                 minLength={6}
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
                 placeholder="••••••••"
-                className="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-sm focus:border-blue-600 outline-none"
+                className="px-4 py-2.5 rounded-xl border border-slate-300 text-sm focus:border-blue-600 outline-none"
               />
             </div>
 

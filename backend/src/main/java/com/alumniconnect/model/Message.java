@@ -25,7 +25,7 @@ public class Message {
     @Column(name = "created_at", nullable = false)
     private LocalDateTime createdAt = LocalDateTime.now();
 
-    @Column(name = "is_read", nullable = false)
+    @Column(name = "is_read", nullable = false, columnDefinition = "boolean not null default false")
     private Boolean isRead = false;
 
     public Message() {}

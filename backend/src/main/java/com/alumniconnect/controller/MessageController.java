@@ -31,6 +31,15 @@ public class MessageController {
         return ResponseEntity.ok(resp);
     }
 
+    @GetMapping("/unread-count")
+    public ResponseEntity<ApiResponse<Long>> getUnreadCount(@RequestParam("userId") Long userId) {
+        ApiResponse<Long> resp = messageService.getUnreadCount(userId);
+        if (!resp.isSuccess()) {
+            return ResponseEntity.badRequest().body(resp);
+        }
+        return ResponseEntity.ok(resp);
+    }
+
     @GetMapping("/chat")
     public ResponseEntity<ApiResponse<ChatSessionResponse>> getChatSession(
             @RequestParam("user1") Long user1,

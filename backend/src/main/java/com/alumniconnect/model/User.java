@@ -73,7 +73,7 @@ public class User {
     @Column(name = "education", columnDefinition = "TEXT")
     private String education;
 
-    @Column(name = "reset_otp", length = 10)
+    @Column(name = "reset_otp", length = 128)
     private String resetOtp;
 
     @Column(name = "reset_otp_expiry")
@@ -82,13 +82,13 @@ public class User {
     @Column(name = "email_verified")
     private Boolean emailVerified = true; // New signups explicitly set to false until OTP verified
 
-    @Column(name = "email_otp", length = 10)
+    @Column(name = "email_otp", length = 128)
     private String emailOtp;
 
     @Column(name = "email_otp_expiry")
     private LocalDateTime emailOtpExpiry;
 
-    @Column(name = "login_otp", length = 10)
+    @Column(name = "login_otp", length = 128)
     private String loginOtp;
 
     @Column(name = "login_otp_expiry")

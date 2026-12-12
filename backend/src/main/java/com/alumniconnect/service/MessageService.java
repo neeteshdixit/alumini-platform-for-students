@@ -8,6 +8,7 @@ import com.alumniconnect.repository.ConnectionRepository;
 import com.alumniconnect.repository.MessageRepository;
 import com.alumniconnect.repository.UserRepository;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Duration;
 import java.time.LocalDateTime;
@@ -17,20 +18,24 @@ import java.util.stream.Collectors;
 @Service
 public class MessageService {
 
-    public static final long INTRO_WINDOW_SECONDS = 60L; // 1 minute intro chat limit
+    public static final long INTRO_WINDOW_SECONDS = 60L;
 
     private final MessageRepository messageRepository;
     private final UserRepository userRepository;
     private final ConnectionRepository connectionRepository;
+    private final RealtimeEventService realtimeEventService;
 
     public MessageService(MessageRepository messageRepository,
                           UserRepository userRepository,
-                          ConnectionRepository connectionRepository) {
+                          ConnectionRepository connectionRepository,
+                          RealtimeEventService realtimeEventService) {
         this.messageRepository = messageRepository;
         this.userRepository = userRepository;
         this.connectionRepository = connectionRepository;
+        this.realtimeEventService = realtimeEventService;
     }
 
+    @Transactional
     public ApiResponse<ChatSessionResponse> getChatSession(Long currentUserId, Long peerId) {
         if (currentUserId == null || peerId == null) {
             return ApiResponse.error("Both user IDs are required.");
@@ -45,10 +50,18 @@ public class MessageService {
             return ApiResponse.error("User not found.");
         }
 
+        // Mark unread messages from peer as read
+        int marked = messageRepository.markConversationRead(currentUserId, peerId);
+        if (marked > 0) {
+            long unreadTotal = messageRepository.countUnreadMessages(currentUserId);
+            realtimeEventService.sendToUser(currentUserId, "message-update", Map.of("unreadCount", unreadTotal));
+        }
+
         ChatSessionResponse session = buildSession(currentUserId, peerOpt.get());
         return ApiResponse.success("Chat loaded.", session);
     }
 
+    @Transactional
     public ApiResponse<ChatSessionResponse> sendMessage(SendMessageRequest request) {
         if (request.getSenderId() == null || request.getReceiverId() == null) {
             return ApiResponse.error("Sender and receiver IDs are required.");
@@ -69,18 +82,28 @@ public class MessageService {
         User sender = senderOpt.get();
         User receiver = receiverOpt.get();
 
-        // Check current lock status before saving
         ChatSessionResponse currentState = buildSession(sender.getId(), receiver);
         if (currentState.isLocked()) {
             return ApiResponse.error(currentState.getLockMessage());
         }
 
         Message msg = new Message(sender, receiver, request.getContent().trim());
+        msg.setIsRead(false);
         messageRepository.save(msg);
 
-        // Return refreshed session state
+        long receiverUnread = messageRepository.countUnreadMessages(receiver.getId());
+        realtimeEventService.sendToUser(receiver.getId(), "message-update", Map.of(
+                "senderId", sender.getId(),
+                "unreadCount", receiverUnread
+        ));
+
         ChatSessionResponse updated = buildSession(sender.getId(), receiver);
         return ApiResponse.success("Message sent.", updated);
+    }
+
+    public ApiResponse<Long> getUnreadCount(Long userId) {
+        if (userId == null) return ApiResponse.error("User ID is required.");
+        return ApiResponse.success("Unread message count fetched.", messageRepository.countUnreadMessages(userId));
     }
 
     public ApiResponse<List<ChatConversationSummary>> getConversations(Long currentUserId) {
@@ -97,7 +120,6 @@ public class MessageService {
             latestMessageByPeer.putIfAbsent(peerId, m);
         }
 
-        // Also include all other platform users so students/alumni can start a new chat anytime
         List<User> allOtherUsers = userRepository.findAllByIdNot(currentUserId);
         Map<Long, User> userMap = new LinkedHashMap<>();
         for (Long peerId : latestMessageByPeer.keySet()) {
@@ -117,6 +139,7 @@ public class MessageService {
             summary.setConnectionStatus(state.getConnectionStatus());
             summary.setLocked(state.isLocked());
             summary.setRemainingSeconds(state.getRemainingSeconds());
+            summary.setUnreadCount(messageRepository.countUnreadFromSender(currentUserId, peer.getId()));
 
             Message latest = latestMessageByPeer.get(peer.getId());
             if (latest != null) {
@@ -136,7 +159,6 @@ public class MessageService {
         List<Message> messages = messageRepository.findConversation(currentUserId, peer.getId());
         session.setMessages(messages.stream().map(MessageDto::fromEntity).collect(Collectors.toList()));
 
-        // Determine connection status
         Optional<Connection> connOpt = connectionRepository.findConnectionBetween(currentUserId, peer.getId());
         String status = "NONE";
         Long pendingReqId = null;
@@ -160,7 +182,6 @@ public class MessageService {
         session.setConnectionStatus(status);
         session.setPendingRequestId(pendingReqId);
 
-        // Connected users have unlimited chat
         if ("CONNECTED".equals(status)) {
             session.setLocked(false);
             session.setRemainingSeconds(-1);
@@ -169,7 +190,6 @@ public class MessageService {
             return session;
         }
 
-        // Unconnected users get a 1-minute (60s) intro window starting from first message
         if (messages.isEmpty()) {
             session.setLocked(false);
             session.setTrialStarted(false);

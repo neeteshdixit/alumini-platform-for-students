@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import FileUploadInput from "../common/FileUploadInput";
+import PasswordInput from "../common/PasswordInput";
 import { getValidAuthUser } from "../../utils/authSession";
 
 export default function SignupForm() {
@@ -11,6 +12,7 @@ export default function SignupForm() {
     fullName: "",
     email: "",
     password: "",
+    confirmPassword: "",
     college: "IIT Kharagpur",
     role: "student", // "student", "alumni", "admin"
     // Student specific fields:
@@ -110,13 +112,24 @@ export default function SignupForm() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    setIsLoading(true);
     setErrorMessage("");
     setSuccessMessage("");
 
+    if (formData.password.length < 6) {
+      setErrorMessage("Password must be at least 6 characters.");
+      return;
+    }
+    if (formData.password !== formData.confirmPassword) {
+      setErrorMessage("Passwords do not match. Please re-enter carefully.");
+      return;
+    }
+
+    setIsLoading(true);
+
     // Automatically format batch range: e.g. "2020 - 2024"
+    const { confirmPassword, ...submitFields } = formData;
     const payload = {
-      ...formData,
+      ...submitFields,
       batch: `${formData.batchStart || "2020"} - ${formData.batchEnd || "2024"}`,
     };
 
@@ -511,21 +524,39 @@ export default function SignupForm() {
             />
           </div>
 
-          {/* Password */}
-          <div>
-            <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
-              Password (Min 6 Characters)
-            </label>
-            <input
-              type="password"
-              name="password"
-              required
-              minLength={6}
-              value={formData.password}
-              onChange={handleChange}
-              placeholder="••••••••"
-              className="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:border-blue-600 text-sm outline-none transition-all"
-            />
+          {/* Password & Confirm Password */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
+                Password (Min 6 Chars)
+              </label>
+              <PasswordInput
+                name="password"
+                required
+                minLength={6}
+                autoComplete="new-password"
+                value={formData.password}
+                onChange={handleChange}
+                placeholder="••••••••"
+                className="px-4 py-2.5 rounded-xl border border-slate-300 focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20 text-sm outline-none transition-all"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
+                Confirm Password
+              </label>
+              <PasswordInput
+                name="confirmPassword"
+                required
+                minLength={6}
+                autoComplete="new-password"
+                value={formData.confirmPassword}
+                onChange={handleChange}
+                placeholder="••••••••"
+                className="px-4 py-2.5 rounded-xl border border-slate-300 focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20 text-sm outline-none transition-all"
+              />
+            </div>
           </div>
 
           {/* Submit Button */}

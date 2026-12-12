@@ -27,6 +27,9 @@ public class UserResponse {
     private Boolean emailVerified;
     private String sessionToken;
     private Long sessionExpiresAt;
+    private String accessToken;
+    private Long accessTokenExpiresAt;
+    private boolean rememberMe;
 
     public UserResponse() {}
 
@@ -121,4 +124,13 @@ public class UserResponse {
 
     public Long getSessionExpiresAt() { return sessionExpiresAt; }
     public void setSessionExpiresAt(Long sessionExpiresAt) { this.sessionExpiresAt = sessionExpiresAt; }
+
+    public String getAccessToken() { return accessToken; }
+    public void setAccessToken(String accessToken) { this.accessToken = accessToken; }
+
+    public Long getAccessTokenExpiresAt() { return accessTokenExpiresAt; }
+    public void setAccessTokenExpiresAt(Long accessTokenExpiresAt) { this.accessTokenExpiresAt = accessTokenExpiresAt; }
+
+    public boolean isRememberMe() { return rememberMe; }
+    public void setRememberMe(boolean rememberMe) { this.rememberMe = rememberMe; }
 }

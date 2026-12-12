@@ -13,7 +13,7 @@ public interface PostCommentRepository extends JpaRepository<PostComment, Long> 
 
     void deleteByPostId(Long postId);
 
-    void deleteByAuthorId(Long authorId);
+    void deleteByUserId(Long userId);
 
     int countByPostId(Long postId);
 }

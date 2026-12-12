@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from "react";
 import AddExperienceModal from "./AddExperienceModal";
 
-export default function ExperienceSection({ userId }) {
+export default function ExperienceSection({ userId, readOnly = false }) {
   const [experiences, setExperiences] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -57,13 +57,15 @@ export default function ExperienceSection({ userId }) {
             </p>
           </div>
 
-          <button
-            onClick={() => setIsModalOpen(true)}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-blue-50 text-blue-700 hover:bg-blue-100 font-semibold text-xs transition-all cursor-pointer shadow-2xs"
-          >
-            <span>➕</span>
-            <span>Add Experience</span>
-          </button>
+          {!readOnly && (
+            <button
+              onClick={() => setIsModalOpen(true)}
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-blue-50 text-blue-700 hover:bg-blue-100 font-semibold text-xs transition-all cursor-pointer shadow-2xs"
+            >
+              <span>➕</span>
+              <span>Add Experience</span>
+            </button>
+          )}
         </div>
 
         {/* Experience List */}
@@ -77,12 +79,14 @@ export default function ExperienceSection({ userId }) {
               <p className="text-xs text-slate-400 mt-1">
                 Add internships, full-time jobs, or freelance projects to showcase your credibility.
               </p>
-              <button
-                onClick={() => setIsModalOpen(true)}
-                className="mt-4 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-semibold shadow-xs cursor-pointer"
-              >
-                + Add Your First Role
-              </button>
+              {!readOnly && (
+                <button
+                  onClick={() => setIsModalOpen(true)}
+                  className="mt-4 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-semibold shadow-xs cursor-pointer"
+                >
+                  + Add Your First Role
+                </button>
+              )}
             </div>
           ) : (
             experiences.map((exp) => (
@@ -109,13 +113,15 @@ export default function ExperienceSection({ userId }) {
                   </div>
                 </div>
 
-                <button
-                  onClick={() => handleDelete(exp.id)}
-                  title="Delete experience"
-                  className="opacity-0 group-hover:opacity-100 text-slate-400 hover:text-red-600 p-1.5 rounded-lg hover:bg-red-50 transition-all cursor-pointer text-xs"
-                >
-                  🗑️
-                </button>
+                {!readOnly && (
+                  <button
+                    onClick={() => handleDelete(exp.id)}
+                    title="Delete experience"
+                    className="opacity-0 group-hover:opacity-100 text-slate-400 hover:text-red-600 p-1.5 rounded-lg hover:bg-red-50 transition-all cursor-pointer text-xs"
+                  >
+                    🗑️
+                  </button>
+                )}
               </div>
             ))
           )}
