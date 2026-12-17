@@ -18,6 +18,16 @@ public interface MessageRepository extends JpaRepository<Message, Long> {
     @Query("SELECT m FROM Message m WHERE m.sender.id = :userId OR m.receiver.id = :userId ORDER BY m.createdAt DESC")
     List<Message> findAllByUserIdOrderByCreatedAtDesc(@Param("userId") Long userId);
 
+    @Query("SELECT COUNT(m) FROM Message m WHERE m.receiver.id = :userId AND (m.isRead = false OR m.isRead IS NULL)")
+    long countUnreadMessages(@Param("userId") Long userId);
+
+    @Query("SELECT COUNT(m) FROM Message m WHERE m.receiver.id = :receiverId AND m.sender.id = :senderId AND (m.isRead = false OR m.isRead IS NULL)")
+    long countUnreadFromSender(@Param("receiverId") Long receiverId, @Param("senderId") Long senderId);
+
+    @Modifying
+    @Query("UPDATE Message m SET m.isRead = true WHERE m.receiver.id = :receiverId AND m.sender.id = :senderId AND (m.isRead = false OR m.isRead IS NULL)")
+    int markConversationRead(@Param("receiverId") Long receiverId, @Param("senderId") Long senderId);
+
     @Modifying
     @Query("DELETE FROM Message m WHERE m.sender.id = :userId OR m.receiver.id = :userId")
     void deleteAllByUserId(@Param("userId") Long userId);

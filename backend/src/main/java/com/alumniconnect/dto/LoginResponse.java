@@ -3,6 +3,7 @@ package com.alumniconnect.dto;
 public class LoginResponse {
     private boolean otpRequired;
     private boolean emailVerificationRequired;
+    private boolean trustedDevice;
     private String email;
     private UserResponse user;
 
@@ -13,6 +14,9 @@ public class LoginResponse {
 
     public boolean isEmailVerificationRequired() { return emailVerificationRequired; }
     public void setEmailVerificationRequired(boolean emailVerificationRequired) { this.emailVerificationRequired = emailVerificationRequired; }
+
+    public boolean isTrustedDevice() { return trustedDevice; }
+    public void setTrustedDevice(boolean trustedDevice) { this.trustedDevice = trustedDevice; }
 
     public String getEmail() { return email; }
     public void setEmail(String email) { this.email = email; }

@@ -15,5 +15,9 @@ public interface PostLikeRepository extends JpaRepository<PostLike, Long> {
 
     void deleteByPostIdAndUserId(Long postId, Long userId);
 
+    void deleteByPostId(Long postId);
+
+    void deleteByUserId(Long userId);
+
     int countByPostId(Long postId);
 }

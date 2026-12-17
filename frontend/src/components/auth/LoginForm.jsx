@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import ForgotPasswordModal from "./ForgotPasswordModal";
-import { getValidAuthUser, saveAuthSession } from "../../utils/authSession";
+import PasswordInput from "../common/PasswordInput";
+import { ensureValidSession, getDeviceInfo, saveAuthSession } from "../../utils/authSession";
 
 export default function LoginForm() {
   const navigate = useNavigate();
@@ -13,6 +14,7 @@ export default function LoginForm() {
     role: "student", // "student" ya "alumni"
   });
 
+  const [rememberMe, setRememberMe] = useState(true);
   const [step, setStep] = useState("credentials"); // "credentials" | "login-otp" | "signup-otp"
   const [otp, setOtp] = useState("");
   const [showForgotModal, setShowForgotModal] = useState(false);
@@ -20,12 +22,17 @@ export default function LoginForm() {
   const [errorMessage, setErrorMessage] = useState("");
   const [successMessage, setSuccessMessage] = useState("");
 
-  // Auto-skip login if user already logged in within last 2 hours
+  // Auto-skip login if user has a valid session or valid HttpOnly refresh token
   useEffect(() => {
-    const activeUser = getValidAuthUser();
-    if (activeUser) {
-      navigate(activeUser.role === "ADMIN" ? "/admin" : "/feed", { replace: true });
-    }
+    let active = true;
+    ensureValidSession().then((activeUser) => {
+      if (active && activeUser) {
+        navigate(activeUser.role === "ADMIN" ? "/admin" : "/feed", { replace: true });
+      }
+    });
+    return () => {
+      active = false;
+    };
   }, [navigate]);
 
   // 2. Universal Input Change Handler
@@ -44,13 +51,18 @@ export default function LoginForm() {
     setSuccessMessage("");
 
     try {
+      const { deviceId, deviceName } = getDeviceInfo();
       const response = await fetch("http://localhost:8080/api/auth/login", {
         method: "POST",
+        credentials: "include",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           email: formData.email,
           password: formData.password,
           role: formData.role,
+          rememberMe,
+          deviceId,
+          deviceName,
         }),
       });
 
@@ -61,6 +73,12 @@ export default function LoginForm() {
         if (loginData.emailVerificationRequired) {
           setSuccessMessage(result.message || "Please verify your email OTP first.");
           setStep("signup-otp");
+        } else if (!loginData.otpRequired && loginData.user) {
+          saveAuthSession(loginData.user, rememberMe);
+          setSuccessMessage("✓ Trusted device recognized! Signing you in...");
+          setTimeout(() => {
+            navigate(loginData.user.role === "ADMIN" ? "/admin" : "/feed", { replace: true });
+          }, 500);
         } else if (loginData.otpRequired) {
           setSuccessMessage(result.message || "Enter the 6-digit OTP sent to your registered email.");
           setStep("login-otp");
@@ -89,12 +107,17 @@ export default function LoginForm() {
       : "http://localhost:8080/api/auth/verify-login-otp";
 
     try {
+      const { deviceId, deviceName } = getDeviceInfo();
       const response = await fetch(endpoint, {
         method: "POST",
+        credentials: "include",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           email: formData.email.trim(),
           otp: otp.trim(),
+          rememberMe,
+          deviceId,
+          deviceName,
         }),
       });
 
@@ -102,15 +125,18 @@ export default function LoginForm() {
 
       if (response.ok && result.success) {
         if (step === "signup-otp") {
-          setSuccessMessage("✓ Email verified! Now enter your password again or wait for Login OTP...");
+          setSuccessMessage("✓ Email verified! Now click Sign In to continue.");
           setOtp("");
           setStep("credentials");
           return;
         }
 
-        // Save user & 2-hour session token + expiry in localStorage
-        saveAuthSession(result.data);
-        setSuccessMessage(`🎉 Verified! You stay signed in for 2 hours. Redirecting...`);
+        saveAuthSession(result.data, rememberMe);
+        setSuccessMessage(
+          rememberMe
+            ? "🎉 Verified! This device is now trusted — future logins skip OTP."
+            : "🎉 Verified! Signed in for this browser session."
+        );
 
         setTimeout(() => {
           if (result.data.role === "ADMIN") {
@@ -118,7 +144,7 @@ export default function LoginForm() {
           } else {
             navigate("/feed");
           }
-        }, 900);
+        }, 700);
       } else {
         setErrorMessage(result.message || "Invalid OTP code.");
       }
@@ -231,22 +257,29 @@ export default function LoginForm() {
                     Forgot Password?
                   </button>
                 </div>
-                <input
-                  type="password"
+                <PasswordInput
                   name="password"
                   required
+                  autoComplete="current-password"
                   value={formData.password}
                   onChange={handleChange}
                   placeholder="••••••••"
-                  className="w-full px-4 py-3 rounded-xl border border-slate-300 focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20 text-slate-900 text-sm outline-none transition-all"
+                  className="px-4 py-3 rounded-xl border border-slate-300 focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20 text-slate-900 text-sm outline-none transition-all"
                 />
               </div>
 
-              {/* 2-Hour Session Notice */}
-              <div className="flex items-center gap-2 text-xs text-slate-600 font-medium bg-blue-50/70 p-3 rounded-xl border border-blue-100">
-                <span>⏱️</span>
-                <span>Once verified with OTP, your login stays active for <strong>2 hours</strong> automatically.</span>
-              </div>
+              {/* Remember Me / Trusted Device Option */}
+              <label className="flex items-start gap-2.5 text-xs text-slate-700 font-medium bg-blue-50/70 p-3 rounded-xl border border-blue-100 cursor-pointer select-none">
+                <input
+                  type="checkbox"
+                  checked={rememberMe}
+                  onChange={(e) => setRememberMe(e.target.checked)}
+                  className="mt-0.5 rounded border-slate-300 text-blue-700 focus:ring-blue-600 cursor-pointer"
+                />
+                <span>
+                  <strong className="text-slate-900">Remember this device</strong> — Stay signed in across refreshes and skip repeated OTP on future logins from this trusted device.
+                </span>
+              </label>
 
               {/* Submit Button */}
               <button
@@ -255,9 +288,9 @@ export default function LoginForm() {
                 className="w-full py-3.5 bg-blue-900 hover:bg-blue-800 active:scale-98 text-white font-semibold rounded-xl text-sm shadow-md hover:shadow-lg transition-all duration-200 cursor-pointer flex items-center justify-center gap-2"
               >
                 {isLoading ? (
-                  <span>Checking Password & Sending OTP...</span>
+                  <span>Verifying Device & Credentials...</span>
                 ) : (
-                  <span>Continue & Send Login OTP →</span>
+                  <span>Sign In →</span>
                 )}
               </button>
             </form>
@@ -294,7 +327,7 @@ export default function LoginForm() {
               disabled={isLoading}
               className="w-full py-3.5 bg-blue-900 hover:bg-blue-800 text-white font-bold rounded-xl text-sm shadow-md transition-all cursor-pointer"
             >
-              {isLoading ? "Verifying OTP..." : step === "signup-otp" ? "Verify Email ✓" : "Verify OTP & Sign In (2h Session) →"}
+              {isLoading ? "Verifying OTP..." : step === "signup-otp" ? "Verify Email ✓" : "Verify OTP & Sign In →"}
             </button>
 
             <div className="flex items-center justify-between text-xs pt-1">

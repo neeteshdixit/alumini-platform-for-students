@@ -3,6 +3,10 @@ package com.alumniconnect.dto;
 public class ProfileUpdateRequest {
     private String bio;
     private String profilePicture;
+    private String coverImage;
+    private String headline;
+    private String skills;
+    private String education;
     private String fullName;
     private String college;
     private String company;
@@ -21,6 +25,18 @@ public class ProfileUpdateRequest {
 
     public String getProfilePicture() { return profilePicture; }
     public void setProfilePicture(String profilePicture) { this.profilePicture = profilePicture; }
+
+    public String getCoverImage() { return coverImage; }
+    public void setCoverImage(String coverImage) { this.coverImage = coverImage; }
+
+    public String getHeadline() { return headline; }
+    public void setHeadline(String headline) { this.headline = headline; }
+
+    public String getSkills() { return skills; }
+    public void setSkills(String skills) { this.skills = skills; }
+
+    public String getEducation() { return education; }
+    public void setEducation(String education) { this.education = education; }
 
     public String getFullName() { return fullName; }
     public void setFullName(String fullName) { this.fullName = fullName; }

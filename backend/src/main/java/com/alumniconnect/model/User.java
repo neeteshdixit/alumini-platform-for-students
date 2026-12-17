@@ -61,7 +61,19 @@ public class User {
     @Column(name = "profile_picture", length = 500)
     private String profilePicture;
 
-    @Column(name = "reset_otp", length = 10)
+    @Column(name = "cover_image", length = 500)
+    private String coverImage;
+
+    @Column(name = "headline", length = 200)
+    private String headline;
+
+    @Column(name = "skills", columnDefinition = "TEXT")
+    private String skills;
+
+    @Column(name = "education", columnDefinition = "TEXT")
+    private String education;
+
+    @Column(name = "reset_otp", length = 128)
     private String resetOtp;
 
     @Column(name = "reset_otp_expiry")
@@ -70,13 +82,13 @@ public class User {
     @Column(name = "email_verified")
     private Boolean emailVerified = true; // New signups explicitly set to false until OTP verified
 
-    @Column(name = "email_otp", length = 10)
+    @Column(name = "email_otp", length = 128)
     private String emailOtp;
 
     @Column(name = "email_otp_expiry")
     private LocalDateTime emailOtpExpiry;
 
-    @Column(name = "login_otp", length = 10)
+    @Column(name = "login_otp", length = 128)
     private String loginOtp;
 
     @Column(name = "login_otp_expiry")
@@ -144,6 +156,18 @@ public class User {
 
     public String getProfilePicture() { return profilePicture; }
     public void setProfilePicture(String profilePicture) { this.profilePicture = profilePicture; }
+
+    public String getCoverImage() { return coverImage; }
+    public void setCoverImage(String coverImage) { this.coverImage = coverImage; }
+
+    public String getHeadline() { return headline; }
+    public void setHeadline(String headline) { this.headline = headline; }
+
+    public String getSkills() { return skills; }
+    public void setSkills(String skills) { this.skills = skills; }
+
+    public String getEducation() { return education; }
+    public void setEducation(String education) { this.education = education; }
 
     public String getResetOtp() { return resetOtp; }
     public void setResetOtp(String resetOtp) { this.resetOtp = resetOtp; }

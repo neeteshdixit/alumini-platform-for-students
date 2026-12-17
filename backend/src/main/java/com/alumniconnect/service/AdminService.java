@@ -28,6 +28,11 @@ public class AdminService {
     private final CollegeRequestRepository collegeRequestRepository;
     private final MessageRepository messageRepository;
     private final FollowRepository followRepository;
+    private final NotificationRepository notificationRepository;
+    private final NotificationPreferenceRepository notificationPreferenceRepository;
+    private final PostAttachmentRepository postAttachmentRepository;
+    private final TrustedDeviceRepository trustedDeviceRepository;
+    private final RefreshSessionRepository refreshSessionRepository;
 
     public AdminService(UserRepository userRepository,
                         PostRepository postRepository,
@@ -38,7 +43,12 @@ public class AdminService {
                         CollegeRepository collegeRepository,
                         CollegeRequestRepository collegeRequestRepository,
                         MessageRepository messageRepository,
-                        FollowRepository followRepository) {
+                        FollowRepository followRepository,
+                        NotificationRepository notificationRepository,
+                        NotificationPreferenceRepository notificationPreferenceRepository,
+                        PostAttachmentRepository postAttachmentRepository,
+                        TrustedDeviceRepository trustedDeviceRepository,
+                        RefreshSessionRepository refreshSessionRepository) {
         this.userRepository = userRepository;
         this.postRepository = postRepository;
         this.postLikeRepository = postLikeRepository;
@@ -49,6 +59,11 @@ public class AdminService {
         this.collegeRequestRepository = collegeRequestRepository;
         this.messageRepository = messageRepository;
         this.followRepository = followRepository;
+        this.notificationRepository = notificationRepository;
+        this.notificationPreferenceRepository = notificationPreferenceRepository;
+        this.postAttachmentRepository = postAttachmentRepository;
+        this.trustedDeviceRepository = trustedDeviceRepository;
+        this.refreshSessionRepository = refreshSessionRepository;
     }
 
     public ApiResponse<AdminStatsResponse> getStats() {
@@ -167,14 +182,31 @@ public class AdminService {
             return ApiResponse.error("Security Restriction: You cannot delete the Super Admin account!");
         }
 
+        purgeUserAndRelatedData(user);
+        return ApiResponse.success("User " + user.getFullName() + " (" + user.getEmail() + ") deleted successfully.", null);
+    }
+
+    @Transactional
+    public void purgeUserAndRelatedData(User user) {
+        Long userId = user.getId();
         experienceRepository.deleteAll(experienceRepository.findByUserIdOrderByCreatedAtDesc(userId));
-        postRepository.deleteAll(postRepository.findByAuthorIdOrderByCreatedAtDesc(userId));
+        postLikeRepository.deleteByUserId(userId);
+        postCommentRepository.deleteByUserId(userId);
+        for (com.alumniconnect.model.Post p : postRepository.findByAuthorIdOrderByCreatedAtDesc(userId)) {
+            postRepository.clearOriginalPostReferences(p.getId());
+            postLikeRepository.deleteByPostId(p.getId());
+            postCommentRepository.deleteByPostId(p.getId());
+            postAttachmentRepository.deleteByPostId(p.getId());
+            postRepository.delete(p);
+        }
         messageRepository.deleteAllByUserId(userId);
         connectionRepository.deleteAllByUserId(userId);
         followRepository.deleteAllByUserId(userId);
+        notificationRepository.deleteAllByUserId(userId);
+        notificationPreferenceRepository.deleteByUserId(userId);
+        refreshSessionRepository.deleteAllByUserId(userId);
+        trustedDeviceRepository.deleteAllByUserId(userId);
         userRepository.delete(user);
-
-        return ApiResponse.success("User " + user.getFullName() + " (" + user.getEmail() + ") deleted successfully.", null);
     }
 
     @Transactional
@@ -182,6 +214,10 @@ public class AdminService {
         if (!postRepository.existsById(postId)) {
             return ApiResponse.error("Post not found.");
         }
+        postRepository.clearOriginalPostReferences(postId);
+        postLikeRepository.deleteByPostId(postId);
+        postCommentRepository.deleteByPostId(postId);
+        postAttachmentRepository.deleteByPostId(postId);
         postRepository.deleteById(postId);
         return ApiResponse.success("Post deleted by Admin.", null);
     }

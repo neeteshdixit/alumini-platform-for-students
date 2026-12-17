@@ -1,10 +1,16 @@
-import React, { useState, useEffect } from "react";
+import React, { useCallback, useEffect, useState } from "react";
+import { Link } from "react-router-dom";
+import { useToast } from "../common/ToastProvider";
+import { useRealtime } from "../../context/RealtimeContext";
 
 export default function PendingRequestsWidget({ currentUserId, onActionCompleted }) {
+  const { showToast } = useToast();
+  const { subscribeEvent } = useRealtime();
   const [requests, setRequests] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
 
-  const fetchPending = async () => {
+  const fetchPending = useCallback(async () => {
+    if (!currentUserId) return;
     try {
       const res = await fetch(`http://localhost:8080/api/connections/pending/${currentUserId}`);
       const data = await res.json();
@@ -16,35 +22,34 @@ export default function PendingRequestsWidget({ currentUserId, onActionCompleted
     } finally {
       setIsLoading(false);
     }
-  };
+  }, [currentUserId]);
 
   useEffect(() => {
-    if (currentUserId) {
-      fetchPending();
-    }
-  }, [currentUserId]);
+    fetchPending();
+  }, [fetchPending]);
+
+  useEffect(() => {
+    return subscribeEvent("network-update", fetchPending);
+  }, [subscribeEvent, fetchPending]);
 
   const handleRespond = async (requestId, action) => {
     try {
       const res = await fetch("http://localhost:8080/api/connections/respond", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          requestId,
-          currentUserId,
-          action,
-        }),
+        body: JSON.stringify({ requestId, currentUserId, action }),
       });
 
       const data = await res.json();
       if (res.ok && data.success) {
-        setRequests(requests.filter((r) => r.id !== requestId));
+        setRequests((prev) => prev.filter((r) => r.id !== requestId));
+        showToast(data.message, "success");
         if (onActionCompleted) onActionCompleted();
       } else {
-        alert(data.message || "Failed to respond to request.");
+        showToast(data.message || "Failed to respond to request.", "error");
       }
     } catch (err) {
-      alert("Could not connect to backend server.");
+      showToast("Could not connect to backend server.", "error");
     }
   };
 
@@ -58,19 +63,16 @@ export default function PendingRequestsWidget({ currentUserId, onActionCompleted
             <span>📫</span>
             <span>Connection Invitations ({requests.length})</span>
           </h3>
-          <p className="text-[11px] text-slate-500">
-            People who want to connect with you
-          </p>
+          <p className="text-[11px] text-slate-500">People who want to connect with you</p>
         </div>
       </div>
 
       <div className="space-y-3">
         {requests.map((req) => {
           const sender = req.sender || {};
-
           return (
             <div key={req.id} className="p-3 bg-white rounded-xl border border-slate-200 shadow-2xs space-y-2.5">
-              <div className="flex items-center gap-2.5">
+              <Link to={`/profile/${sender.id}`} className="flex items-center gap-2.5 group">
                 {sender.profilePicture ? (
                   <img
                     src={sender.profilePicture}
@@ -83,7 +85,7 @@ export default function PendingRequestsWidget({ currentUserId, onActionCompleted
                   </div>
                 )}
                 <div className="min-w-0">
-                  <p className="text-xs font-bold text-slate-900 truncate">
+                  <p className="text-xs font-bold text-slate-900 group-hover:text-blue-600 truncate">
                     {sender.fullName}
                   </p>
                   <p className="text-[11px] text-slate-500 truncate">
@@ -92,7 +94,7 @@ export default function PendingRequestsWidget({ currentUserId, onActionCompleted
                       : `${sender.branch || "Student"} • ${sender.college}`}
                   </p>
                 </div>
-              </div>
+              </Link>
 
               <div className="flex items-center gap-2">
                 <button

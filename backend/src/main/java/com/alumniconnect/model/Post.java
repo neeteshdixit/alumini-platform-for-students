@@ -2,6 +2,8 @@ package com.alumniconnect.model;
 
 import jakarta.persistence.*;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
 
 @Entity
 @Table(name = "posts")
@@ -38,8 +40,15 @@ public class Post {
     @JoinColumn(name = "original_post_id")
     private Post originalPost;
 
+    @OneToMany(mappedBy = "post", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.EAGER)
+    @OrderBy("id ASC")
+    private List<PostAttachment> attachments = new ArrayList<>();
+
     @Column(name = "created_at")
     private LocalDateTime createdAt = LocalDateTime.now();
+
+    @Column(name = "updated_at")
+    private LocalDateTime updatedAt;
 
     public Post() {}
 
@@ -70,6 +79,12 @@ public class Post {
     public Post getOriginalPost() { return originalPost; }
     public void setOriginalPost(Post originalPost) { this.originalPost = originalPost; }
 
+    public List<PostAttachment> getAttachments() { return attachments; }
+    public void setAttachments(List<PostAttachment> attachments) { this.attachments = attachments; }
+
     public LocalDateTime getCreatedAt() { return createdAt; }
     public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }
+
+    public LocalDateTime getUpdatedAt() { return updatedAt; }
+    public void setUpdatedAt(LocalDateTime updatedAt) { this.updatedAt = updatedAt; }
 }

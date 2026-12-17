@@ -9,6 +9,7 @@ public class ChatConversationSummary {
     private String connectionStatus;
     private boolean locked;
     private long remainingSeconds;
+    private long unreadCount;
 
     public ChatConversationSummary() {}
 
@@ -29,4 +30,7 @@ public class ChatConversationSummary {
 
     public long getRemainingSeconds() { return remainingSeconds; }
     public void setRemainingSeconds(long remainingSeconds) { this.remainingSeconds = remainingSeconds; }
+
+    public long getUnreadCount() { return unreadCount; }
+    public void setUnreadCount(long unreadCount) { this.unreadCount = unreadCount; }
 }

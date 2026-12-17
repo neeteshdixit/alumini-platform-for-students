@@ -25,6 +25,9 @@ public class Message {
     @Column(name = "created_at", nullable = false)
     private LocalDateTime createdAt = LocalDateTime.now();
 
+    @Column(name = "is_read", nullable = false, columnDefinition = "boolean not null default false")
+    private Boolean isRead = false;
+
     public Message() {}
 
     public Message(User sender, User receiver, String content) {
@@ -48,4 +51,7 @@ public class Message {
 
     public LocalDateTime getCreatedAt() { return createdAt; }
     public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }
+
+    public Boolean getIsRead() { return isRead; }
+    public void setIsRead(Boolean isRead) { this.isRead = isRead; }
 }

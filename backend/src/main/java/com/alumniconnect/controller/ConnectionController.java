@@ -31,8 +31,7 @@ public class ConnectionController {
     }
 
     @PostMapping("/respond")
-    public ResponseEntity<ApiResponse<ConnectionResponse>> respond(
-            @RequestBody Map<String, Object> body) {
+    public ResponseEntity<ApiResponse<ConnectionResponse>> respond(@RequestBody Map<String, Object> body) {
         Long requestId = Long.valueOf(body.get("requestId").toString());
         Long currentUserId = Long.valueOf(body.get("currentUserId").toString());
         String action = body.get("action").toString();
@@ -44,23 +43,59 @@ public class ConnectionController {
         return ResponseEntity.ok(resp);
     }
 
+    @DeleteMapping("/cancel/{requestId}")
+    public ResponseEntity<ApiResponse<String>> cancelRequest(
+            @PathVariable Long requestId,
+            @RequestParam("userId") Long userId) {
+        ApiResponse<String> resp = connectionService.cancelRequest(requestId, userId);
+        if (!resp.isSuccess()) {
+            return ResponseEntity.badRequest().body(resp);
+        }
+        return ResponseEntity.ok(resp);
+    }
+
+    @DeleteMapping("/remove")
+    public ResponseEntity<ApiResponse<String>> removeConnection(
+            @RequestParam("user1") Long user1,
+            @RequestParam("user2") Long user2) {
+        ApiResponse<String> resp = connectionService.removeConnection(user1, user2);
+        if (!resp.isSuccess()) {
+            return ResponseEntity.badRequest().body(resp);
+        }
+        return ResponseEntity.ok(resp);
+    }
+
     @GetMapping("/pending/{userId}")
     public ResponseEntity<ApiResponse<List<ConnectionResponse>>> getPendingRequests(@PathVariable Long userId) {
-        ApiResponse<List<ConnectionResponse>> resp = connectionService.getPendingRequests(userId);
-        return ResponseEntity.ok(resp);
+        return ResponseEntity.ok(connectionService.getPendingRequests(userId));
+    }
+
+    @GetMapping("/sent/{userId}")
+    public ResponseEntity<ApiResponse<List<ConnectionResponse>>> getSentRequests(@PathVariable Long userId) {
+        return ResponseEntity.ok(connectionService.getSentRequests(userId));
     }
 
     @GetMapping("/list/{userId}")
     public ResponseEntity<ApiResponse<List<UserResponse>>> getConnections(@PathVariable Long userId) {
-        ApiResponse<List<UserResponse>> resp = connectionService.getConnections(userId);
-        return ResponseEntity.ok(resp);
+        return ResponseEntity.ok(connectionService.getConnections(userId));
     }
 
     @GetMapping("/status")
     public ResponseEntity<ApiResponse<String>> getStatus(
             @RequestParam("user1") Long user1,
             @RequestParam("user2") Long user2) {
-        ApiResponse<String> resp = connectionService.getConnectionStatus(user1, user2);
-        return ResponseEntity.ok(resp);
+        return ResponseEntity.ok(connectionService.getConnectionStatus(user1, user2));
+    }
+
+    @GetMapping("/status-detail")
+    public ResponseEntity<ApiResponse<Map<String, Object>>> getStatusDetail(
+            @RequestParam("user1") Long user1,
+            @RequestParam("user2") Long user2) {
+        return ResponseEntity.ok(connectionService.getConnectionStatusDetail(user1, user2));
+    }
+
+    @GetMapping("/summary/{userId}")
+    public ResponseEntity<ApiResponse<Map<String, Object>>> getSummary(@PathVariable Long userId) {
+        return ResponseEntity.ok(connectionService.getSummary(userId));
     }
 }
