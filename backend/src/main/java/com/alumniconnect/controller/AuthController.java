@@ -218,6 +218,26 @@ public class AuthController {
         return ResponseEntity.ok(response);
     }
 
+    @DeleteMapping("/account")
+    public ResponseEntity<ApiResponse<String>> deleteOwnAccount(
+            @RequestBody Map<String, Object> body,
+            HttpServletResponse httpRes) {
+        Long userId = body != null && body.get("userId") != null
+                ? Long.valueOf(String.valueOf(body.get("userId")))
+                : null;
+        String password = body != null && body.get("password") != null
+                ? String.valueOf(body.get("password"))
+                : null;
+
+        ApiResponse<String> response = authService.deleteOwnAccount(userId, password);
+        if (!response.isSuccess()) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
+        }
+        clearCookie(httpRes, REFRESH_COOKIE_NAME, "/api/auth");
+        clearCookie(httpRes, TRUSTED_DEVICE_COOKIE_NAME, "/api/auth");
+        return ResponseEntity.ok(response);
+    }
+
     private void attachAuthCookies(HttpServletResponse res, AuthService.AuthBundle bundle) {
         if (bundle.rawRefreshToken != null) {
             attachRefreshCookie(res, bundle.rawRefreshToken, bundle.rememberMe);

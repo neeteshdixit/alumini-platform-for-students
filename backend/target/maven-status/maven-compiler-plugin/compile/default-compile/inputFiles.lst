@@ -2,6 +2,7 @@ D:\alumini-platform-for-students-2\backend\src\main\java\com\alumniconnect\Alumn
 D:\alumini-platform-for-students-2\backend\src\main\java\com\alumniconnect\config\SecurityConfig.java
 D:\alumini-platform-for-students-2\backend\src\main\java\com\alumniconnect\config\WebConfig.java
 D:\alumini-platform-for-students-2\backend\src\main\java\com\alumniconnect\controller\AdminController.java
+D:\alumini-platform-for-students-2\backend\src\main\java\com\alumniconnect\controller\AdminReportController.java
 D:\alumini-platform-for-students-2\backend\src\main\java\com\alumniconnect\controller\AuthController.java
 D:\alumini-platform-for-students-2\backend\src\main\java\com\alumniconnect\controller\CollegeController.java
 D:\alumini-platform-for-students-2\backend\src\main\java\com\alumniconnect\controller\ConnectionController.java
@@ -13,6 +14,9 @@ D:\alumini-platform-for-students-2\backend\src\main\java\com\alumniconnect\contr
 D:\alumini-platform-for-students-2\backend\src\main\java\com\alumniconnect\controller\RealtimeController.java
 D:\alumini-platform-for-students-2\backend\src\main\java\com\alumniconnect\controller\UploadController.java
 D:\alumini-platform-for-students-2\backend\src\main\java\com\alumniconnect\dto\AdminStatsResponse.java
+D:\alumini-platform-for-students-2\backend\src\main\java\com\alumniconnect\dto\AlumniReportFilterOptionsDto.java
+D:\alumini-platform-for-students-2\backend\src\main\java\com\alumniconnect\dto\AlumniReportResponseDto.java
+D:\alumini-platform-for-students-2\backend\src\main\java\com\alumniconnect\dto\AlumniReportRowDto.java
 D:\alumini-platform-for-students-2\backend\src\main\java\com\alumniconnect\dto\ApiResponse.java
 D:\alumini-platform-for-students-2\backend\src\main\java\com\alumniconnect\dto\ChatConversationSummary.java
 D:\alumini-platform-for-students-2\backend\src\main\java\com\alumniconnect\dto\ChatSessionResponse.java
@@ -67,6 +71,8 @@ D:\alumini-platform-for-students-2\backend\src\main\java\com\alumniconnect\repos
 D:\alumini-platform-for-students-2\backend\src\main\java\com\alumniconnect\repository\TrustedDeviceRepository.java
 D:\alumini-platform-for-students-2\backend\src\main\java\com\alumniconnect\repository\UserRepository.java
 D:\alumini-platform-for-students-2\backend\src\main\java\com\alumniconnect\service\AdminService.java
+D:\alumini-platform-for-students-2\backend\src\main\java\com\alumniconnect\service\AlumniReportExportService.java
+D:\alumini-platform-for-students-2\backend\src\main\java\com\alumniconnect\service\AlumniReportService.java
 D:\alumini-platform-for-students-2\backend\src\main\java\com\alumniconnect\service\AuthService.java
 D:\alumini-platform-for-students-2\backend\src\main\java\com\alumniconnect\service\CollegeService.java
 D:\alumini-platform-for-students-2\backend\src\main\java\com\alumniconnect\service\ConnectionService.java

@@ -459,6 +459,29 @@ export default function SignupForm() {
             </div>
           ) : formData.role === "alumni" ? (
             <>
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
+                  Department / Branch
+                </label>
+                <input
+                  type="text"
+                  name="branch"
+                  list="alumni-dept-options"
+                  value={formData.branch}
+                  onChange={handleChange}
+                  placeholder="e.g. Computer Science"
+                  className="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:border-blue-600 text-slate-900 text-sm outline-none bg-white"
+                />
+                <datalist id="alumni-dept-options">
+                  <option value="Computer Science" />
+                  <option value="Information Technology" />
+                  <option value="Electronics and Communication" />
+                  <option value="Mechanical Engineering" />
+                  <option value="Civil Engineering" />
+                  <option value="Electrical Engineering" />
+                </datalist>
+              </div>
+
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">

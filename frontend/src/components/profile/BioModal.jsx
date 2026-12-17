@@ -235,6 +235,18 @@ export default function BioModal({ user, isOpen, onClose, onSave }) {
 
           {user.role === "ALUMNI" ? (
             <>
+              <div>
+                <label className="block text-xs font-bold text-slate-700 uppercase mb-1">Department / Branch</label>
+                <input
+                  type="text"
+                  name="branch"
+                  value={formData.branch}
+                  onChange={handleChange}
+                  placeholder="e.g. Computer Science"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:border-blue-600 outline-none"
+                />
+              </div>
+
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-bold text-slate-700 uppercase mb-1">Company</label>

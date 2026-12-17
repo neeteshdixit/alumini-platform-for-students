@@ -1,11 +1,12 @@
 import React, { useCallback, useEffect, useState } from "react";
-import { useParams } from "react-router-dom";
+import { Link, useParams } from "react-router-dom";
 import AppNavbar from "../components/common/AppNavbar";
 import ProfileHeader from "../components/profile/ProfileHeader";
 import ExperienceSection from "../components/profile/ExperienceSection";
 import PostCard from "../components/feed/PostCard";
 import CollegeSuggestionsWidget from "../components/network/CollegeSuggestionsWidget";
 import NetworkListModal from "../components/profile/NetworkListModal";
+import DeleteAccountModal from "../components/common/DeleteAccountModal";
 import { useToast } from "../components/common/ToastProvider";
 import { useRealtime } from "../context/RealtimeContext";
 
@@ -20,6 +21,7 @@ export default function ProfileView({ forcedUserId = null }) {
 
   const [profileData, setProfileData] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [deleteModalOpen, setDeleteModalOpen] = useState(false);
 
   const [networkModal, setNetworkModal] = useState({
     isOpen: false,
@@ -350,6 +352,27 @@ export default function ProfileView({ forcedUserId = null }) {
                 collegeName={loggedInUser.college}
                 limit={4}
               />
+
+              {isOwnProfile && (
+                <div className="bg-white rounded-2xl border border-red-200 p-5 shadow-xs space-y-3">
+                  <h3 className="text-sm font-extrabold text-slate-900">Account & Security</h3>
+                  <div className="flex flex-col gap-2">
+                    <Link
+                      to="/security"
+                      className="w-full py-2 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold text-center"
+                    >
+                      🛡️ Manage Trusted Devices
+                    </Link>
+                    <button
+                      type="button"
+                      onClick={() => setDeleteModalOpen(true)}
+                      className="w-full py-2 px-3 rounded-xl bg-red-50 hover:bg-red-600 text-red-700 hover:text-white border border-red-200 text-xs font-bold transition-colors cursor-pointer"
+                    >
+                      🗑️ Delete My Account
+                    </button>
+                  </div>
+                </div>
+              )}
             </aside>
           </div>
         )}
@@ -366,6 +389,14 @@ export default function ProfileView({ forcedUserId = null }) {
         onRemoveConnection={handleRemoveConnection}
         onUnfollow={handleToggleFollow}
       />
+
+      {isOwnProfile && (
+        <DeleteAccountModal
+          isOpen={deleteModalOpen}
+          user={userObj}
+          onClose={() => setDeleteModalOpen(false)}
+        />
+      )}
     </div>
   );
 }

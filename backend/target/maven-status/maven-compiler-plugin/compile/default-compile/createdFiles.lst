@@ -5,13 +5,19 @@ com\alumniconnect\model\Experience.class
 com\alumniconnect\controller\ProfileController.class
 com\alumniconnect\controller\ConnectionController.class
 com\alumniconnect\dto\ConnectionRequestDto.class
+com\alumniconnect\service\AlumniReportService$ReportQuery.class
+com\alumniconnect\service\AlumniReportService.class
 com\alumniconnect\repository\TrustedDeviceRepository.class
+com\alumniconnect\service\AlumniReportExportService.class
 com\alumniconnect\repository\PostCommentRepository.class
 com\alumniconnect\service\CollegeService.class
 com\alumniconnect\service\TokenCryptoService.class
+com\alumniconnect\controller\AdminReportController.class
+com\alumniconnect\dto\AlumniReportFilterOptionsDto.class
 com\alumniconnect\service\PostService.class
 com\alumniconnect\dto\CommentResponse.class
 com\alumniconnect\dto\CollegeRequestDto.class
+com\alumniconnect\dto\AlumniReportRowDto.class
 com\alumniconnect\dto\PostResponse.class
 com\alumniconnect\dto\ConnectionResponse.class
 com\alumniconnect\controller\AdminController.class
@@ -23,6 +29,7 @@ com\alumniconnect\repository\RefreshSessionRepository.class
 com\alumniconnect\service\AdminService.class
 com\alumniconnect\model\College.class
 com\alumniconnect\dto\PostAttachmentDto.class
+com\alumniconnect\service\AlumniReportService$AdminAuthResult.class
 com\alumniconnect\dto\CommentRequest.class
 com\alumniconnect\model\RefreshSession.class
 com\alumniconnect\controller\CollegeController.class
@@ -56,6 +63,7 @@ com\alumniconnect\controller\PostController.class
 com\alumniconnect\model\TrustedDevice.class
 com\alumniconnect\controller\NotificationController.class
 com\alumniconnect\model\PostAttachment.class
+com\alumniconnect\dto\AlumniReportResponseDto.class
 com\alumniconnect\repository\PostRepository.class
 com\alumniconnect\service\AuthService$AuthBundle.class
 com\alumniconnect\dto\NotificationDto.class

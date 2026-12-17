@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import AppNavbar from "../components/common/AppNavbar";
+import AlumniReportsTab from "../components/admin/AlumniReportsTab";
 
 export default function AdminDashboard() {
   const navigate = useNavigate();
@@ -322,6 +323,18 @@ export default function AdminDashboard() {
           </button>
 
           <button
+            onClick={() => setActiveTab("reports")}
+            className={`px-5 py-2.5 rounded-xl font-bold text-xs transition-all cursor-pointer flex items-center gap-2 ${
+              activeTab === "reports"
+                ? "bg-indigo-600 text-white shadow-xs"
+                : "text-slate-400 hover:text-slate-200 hover:bg-slate-800"
+            }`}
+          >
+            <span>📊</span>
+            <span>Alumni Reports</span>
+          </button>
+
+          <button
             onClick={() => setActiveTab("security")}
             className={`px-5 py-2.5 rounded-xl font-bold text-xs transition-all cursor-pointer flex items-center gap-2 ${
               activeTab === "security"
@@ -634,7 +647,12 @@ export default function AdminDashboard() {
         )}
 
         {/* ========================================================
-            TAB 5: SINGLE-ADMIN ARCHITECTURE LOCK
+            TAB 5: ALUMNI REPORTS & ADVANCED FILTERING
+            ======================================================== */}
+        {activeTab === "reports" && <AlumniReportsTab adminUser={user} />}
+
+        {/* ========================================================
+            TAB 6: SINGLE-ADMIN ARCHITECTURE LOCK
             ======================================================== */}
         {activeTab === "security" && (
           <div className="bg-slate-800/90 rounded-2xl border border-slate-700/80 p-6 shadow-md space-y-4">

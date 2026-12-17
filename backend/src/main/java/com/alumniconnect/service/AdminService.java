@@ -182,6 +182,13 @@ public class AdminService {
             return ApiResponse.error("Security Restriction: You cannot delete the Super Admin account!");
         }
 
+        purgeUserAndRelatedData(user);
+        return ApiResponse.success("User " + user.getFullName() + " (" + user.getEmail() + ") deleted successfully.", null);
+    }
+
+    @Transactional
+    public void purgeUserAndRelatedData(User user) {
+        Long userId = user.getId();
         experienceRepository.deleteAll(experienceRepository.findByUserIdOrderByCreatedAtDesc(userId));
         postLikeRepository.deleteByUserId(userId);
         postCommentRepository.deleteByUserId(userId);
@@ -200,8 +207,6 @@ public class AdminService {
         refreshSessionRepository.deleteAllByUserId(userId);
         trustedDeviceRepository.deleteAllByUserId(userId);
         userRepository.delete(user);
-
-        return ApiResponse.success("User " + user.getFullName() + " (" + user.getEmail() + ") deleted successfully.", null);
     }
 
     @Transactional

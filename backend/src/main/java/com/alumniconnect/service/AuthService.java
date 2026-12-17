@@ -29,6 +29,7 @@ public class AuthService {
     private final EmailService emailService;
     private final JwtService jwtService;
     private final TokenCryptoService tokenCryptoService;
+    private final AdminService adminService;
     private final SecureRandom secureRandom = new SecureRandom();
 
     @Value("${auth.refresh.remember-me-days:30}")
@@ -46,7 +47,8 @@ public class AuthService {
                        PasswordEncoder passwordEncoder,
                        EmailService emailService,
                        JwtService jwtService,
-                       TokenCryptoService tokenCryptoService) {
+                       TokenCryptoService tokenCryptoService,
+                       AdminService adminService) {
         this.userRepository = userRepository;
         this.trustedDeviceRepository = trustedDeviceRepository;
         this.refreshSessionRepository = refreshSessionRepository;
@@ -54,6 +56,7 @@ public class AuthService {
         this.emailService = emailService;
         this.jwtService = jwtService;
         this.tokenCryptoService = tokenCryptoService;
+        this.adminService = adminService;
     }
 
     public static class AuthBundle {
@@ -145,6 +148,9 @@ public class AuthService {
             user.setBranch(request.getBranch());
             user.setAlumniVerified(false);
         } else if ("ALUMNI".equals(role)) {
+            if (request.getBranch() != null && !request.getBranch().isBlank()) {
+                user.setBranch(request.getBranch().trim());
+            }
             user.setCompany(request.getCompany());
             user.setDesignation(request.getDesignation());
             user.setVerificationDocumentUrl(request.getVerificationDocumentUrl());
@@ -708,6 +714,33 @@ public class AuthService {
         trustedDeviceRepository.revokeAllByUserId(user.getId());
 
         return ApiResponse.success("Password reset successful! All devices will verify OTP on next sign in.", null);
+    }
+
+    /**
+     * Allows any authenticated user to permanently delete their own account after confirming their password.
+     */
+    @Transactional
+    public ApiResponse<String> deleteOwnAccount(Long userId, String password) {
+        if (userId == null) {
+            return ApiResponse.error("User ID is required.");
+        }
+        if (password == null || password.isBlank()) {
+            return ApiResponse.error("Please enter your current password to confirm account deletion.");
+        }
+
+        Optional<User> userOpt = userRepository.findById(userId);
+        if (userOpt.isEmpty()) {
+            return ApiResponse.error("Account not found.");
+        }
+
+        User user = userOpt.get();
+        if (!passwordEncoder.matches(password, user.getPasswordHash())) {
+            return ApiResponse.error("Incorrect password. Account deletion cancelled.");
+        }
+
+        String deletedEmail = user.getEmail();
+        adminService.purgeUserAndRelatedData(user);
+        return ApiResponse.success("Your account (" + deletedEmail + ") has been permanently deleted.", null);
     }
 
     private String resolveDeviceName(String clientDeviceName, String userAgent) {

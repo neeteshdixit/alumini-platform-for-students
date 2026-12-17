@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import AppNavbar from "../components/common/AppNavbar";
 import ConfirmModal from "../components/common/ConfirmModal";
+import DeleteAccountModal from "../components/common/DeleteAccountModal";
 import { useToast } from "../components/common/ToastProvider";
 import {
   clearAuthSession,
@@ -20,6 +21,7 @@ export default function SecurityDevicesPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [confirmDevice, setConfirmDevice] = useState(null);
   const [confirmLogoutAllOpen, setConfirmLogoutAllOpen] = useState(false);
+  const [deleteModalOpen, setDeleteModalOpen] = useState(false);
 
   const loadDevices = useCallback(async () => {
     if (!user?.id) return;
@@ -186,6 +188,23 @@ export default function SecurityDevicesPage() {
             )}
           </div>
         </div>
+
+        {/* Danger Zone: Self Account Deletion */}
+        <div className="bg-white rounded-2xl border border-red-200 p-6 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <h2 className="text-base font-extrabold text-red-700">⚠️ Danger Zone — Delete Account</h2>
+            <p className="text-xs text-slate-500 mt-0.5">
+              Permanently delete your account, profile, posts, connections, and messages.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => setDeleteModalOpen(true)}
+            className="px-4 py-2.5 rounded-xl bg-red-50 hover:bg-red-600 text-red-700 hover:text-white border border-red-300 text-xs font-bold transition-colors cursor-pointer shrink-0"
+          >
+            🗑️ Delete My Account
+          </button>
+        </div>
       </main>
 
       <ConfirmModal
@@ -208,6 +227,12 @@ export default function SecurityDevicesPage() {
         confirmLabel="Log Out Everywhere"
         onConfirm={handleLogoutAll}
         onCancel={() => setConfirmLogoutAllOpen(false)}
+      />
+
+      <DeleteAccountModal
+        isOpen={deleteModalOpen}
+        user={user}
+        onClose={() => setDeleteModalOpen(false)}
       />
     </div>
   );
